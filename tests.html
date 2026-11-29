@@ -15,35 +15,35 @@
   <h1>Testlar</h1>
   <div id="jami">Ishlayapti…</div>
   <ul id="natija"></ul>
-  <script src="js/ilova.js?v=0.63.0"></script>
-  <script src="js/tema.js?v=0.63.0"></script>
-  <script src="js/ikonlar.js?v=0.63.0"></script>
-  <script src="js/belgilar.js?v=0.63.0"></script>
-  <script src="js/calc.js?v=0.63.0"></script>
-  <script src="js/xlsx.js?v=0.63.0"></script>
-  <script src="js/xlsx-oqi.js?v=0.63.0"></script>
-  <script src="js/import-sof.js?v=0.63.0"></script>
-  <script src="js/sinxron-sof.js?v=0.63.0"></script>
-  <script src="js/data.js?v=0.63.0"></script>
-  <script src="js/sigdir.js?v=0.63.0"></script>
-  <script src="js/diagramma.js?v=0.63.0"></script>
-  <script src="js/pin.js?v=0.63.0"></script>
-  <script src="js/vendor/supabase-postgrest.min.js?v=0.63.0"></script>
-  <script src="js/kirish.js?v=0.63.0"></script>
-  <script src="js/yuklash.js?v=0.63.0"></script>
-  <script src="js/salom.js?v=0.63.0"></script>
-  <script src="js/sinxron.js?v=0.63.0"></script>
-  <script src="js/pwa.js?v=0.63.0"></script>
-  <script src="js/eslatma-sof.js?v=0.63.0"></script>
-  <script src="js/eslatma.js?v=0.63.0"></script>
-  <script src="js/stat-sof.js?v=0.63.0"></script>
-  <script src="js/stat.js?v=0.63.0"></script>
-  <script src="js/chat-sof.js?v=0.63.0"></script>
-  <script src="js/yordamchi-sof.js?v=0.63.0"></script>
-  <script src="js/yordamchi-karta.js?v=0.63.0"></script>
-  <script src="js/yordamchi.js?v=0.63.0"></script>
-  <script src="js/gap-sof.js?v=0.63.0"></script>
-  <script src="js/gap.js?v=0.63.0"></script>
+  <script src="js/ilova.js?v=0.64.0"></script>
+  <script src="js/tema.js?v=0.64.0"></script>
+  <script src="js/ikonlar.js?v=0.64.0"></script>
+  <script src="js/belgilar.js?v=0.64.0"></script>
+  <script src="js/calc.js?v=0.64.0"></script>
+  <script src="js/xlsx.js?v=0.64.0"></script>
+  <script src="js/xlsx-oqi.js?v=0.64.0"></script>
+  <script src="js/import-sof.js?v=0.64.0"></script>
+  <script src="js/sinxron-sof.js?v=0.64.0"></script>
+  <script src="js/data.js?v=0.64.0"></script>
+  <script src="js/sigdir.js?v=0.64.0"></script>
+  <script src="js/diagramma.js?v=0.64.0"></script>
+  <script src="js/pin.js?v=0.64.0"></script>
+  <script src="js/vendor/supabase-postgrest.min.js?v=0.64.0"></script>
+  <script src="js/kirish.js?v=0.64.0"></script>
+  <script src="js/yuklash.js?v=0.64.0"></script>
+  <script src="js/salom.js?v=0.64.0"></script>
+  <script src="js/sinxron.js?v=0.64.0"></script>
+  <script src="js/pwa.js?v=0.64.0"></script>
+  <script src="js/eslatma-sof.js?v=0.64.0"></script>
+  <script src="js/eslatma.js?v=0.64.0"></script>
+  <script src="js/stat-sof.js?v=0.64.0"></script>
+  <script src="js/stat.js?v=0.64.0"></script>
+  <script src="js/chat-sof.js?v=0.64.0"></script>
+  <script src="js/yordamchi-sof.js?v=0.64.0"></script>
+  <script src="js/yordamchi-karta.js?v=0.64.0"></script>
+  <script src="js/yordamchi.js?v=0.64.0"></script>
+  <script src="js/gap-sof.js?v=0.64.0"></script>
+  <script src="js/gap.js?v=0.64.0"></script>
   <script>
     (function () {
       var testlar = [];
@@ -2226,7 +2226,7 @@
         var a = Kirish.manzilTahlili('?code=abc123&x=1', ''); teng(a.qaytdi, true); teng(a.kod, true); teng(a.xato, '');
         var b = Kirish.manzilTahlili('?error=access_denied&error_description=User+denied+access', ''); teng(b.qaytdi, true); teng(b.kod, false); teng(b.xato, 'User denied access');
         var c = Kirish.manzilTahlili('', '#error=server_error&error_description=bad%20thing'); teng(c.qaytdi, true); teng(c.xato, 'bad thing');
-        var d = Kirish.manzilTahlili('', ''); teng(d.qaytdi, false); teng(d.kod, false); teng(Kirish.manzilTahlili('?v=0.63.0', '').qaytdi, false);
+        var d = Kirish.manzilTahlili('', ''); teng(d.qaytdi, false); teng(d.kod, false); teng(Kirish.manzilTahlili('?v=0.64.0', '').qaytdi, false);
         teng(Kirish.manzilTahlili('?code=%E0%A4%A', '').kod, true);   // buzuq kodlash tashlab yuborilmaydi
       });
       test('Kirish: foydalanuvchi ismi va emaili (Google ma\'lumotidan); ism yo\'q bo\'lsa emaildan', function () {
@@ -6591,7 +6591,7 @@ function xfix(opts) {
           teng(/localStorage\.setItem\(KOM_ESLAB_KALITLARI\[/.test(ui) && /KOM_ESLAB_KALITI = 'moliya-komissiya-oxirgi'/.test(ui) && /Shu hisob uchun oxirgi tanlov eslab qolinadi/.test(ui), true);
           teng(/tahrir\.bog_id && tahrir\.tur === 'xarajat'/.test(ui), true, 'komissiya qatorini bosish o\'tkazma tahririni ochadi');
           teng(/\['bog_id', 'yozuvlar'\]/.test(t[2]) && /otaTartib = \['hisoblar', 'kategoriyalar', 'qarzlar', 'yozuvlar'\]/.test(t[2]), true, 'bog\'liqlik (FK) xatosi ota yozuvni ham yuboradi');
-          teng(/\.kom-ichki/.test(t[3]) && /\.kom-jami/.test(t[3]), true); teng(/<meta name="versiya" content="0\.63\.0">/.test(t[1]), true);
+          teng(/\.kom-ichki/.test(t[3]) && /\.kom-jami/.test(t[3]), true); teng(/<meta name="versiya" content="0\.64\.0">/.test(t[1]), true);
         });
       });
       // ---- 0.46.1: kategoriyalarni birlashtirish va komissiya kategoriyasini topish (TZ-sinxronlash.md 41-band) ----
@@ -6712,7 +6712,7 @@ function xfix(opts) {
           teng(/x\.tur === k\.tur && !x\.arxivlangan && x\.id !== k\.id/.test(ui), true, 'nomzodlar');
           teng(/ta yozuv "' \+ nishon\.nom \+ '" ga o\\'tadi, "' \+ k\.nom \+ '" kategoriyasi o\\'chiriladi\./.test(ui) && /Bu amalni qaytarib bo\\'lmaydi\./.test(ui) && /Natija kategoriya nomi/.test(ui), true);
           var blok = ui.slice(ui.indexOf('function kategoriyaBirlashtirishTasdiq'), ui.indexOf('function kategoriyaniSaqlash')); teng(/Bekor qilish/.test(blok) && !/fn: function/.test(blok), true, 'undo (xabar tugmasi) yo\'q');
-          teng(/\.birlashtirish-tugma \{[^}]*min-height: 44px/.test(t[1]), true); teng(/<meta name="versiya" content="0\.63\.0">/.test(t[2]), true);
+          teng(/\.birlashtirish-tugma \{[^}]*min-height: 44px/.test(t[1]), true); teng(/<meta name="versiya" content="0\.64\.0">/.test(t[2]), true);
         });
       });
       // ---- 0.46.1: Qarz komissiyasi (TZ-sinxronlash.md 42-band) ----
@@ -6858,7 +6858,7 @@ function xfix(opts) {
           teng(/yonalish === 'oldim' && komHolat\.chip !== 'yoq'/.test(ui) && /Data\.qarzniKomissiyaBilanSaqlash\(yangi, kom\)/.test(ui), true, 'faqat oldim, bitta tranzaksiya');
           teng(/e\.turi === 'qarz' \? e\.satr\.qarz_id : null/.test(ui) && /'q:' \+ qarzOl\(e\)/.test(ui), true, 'tarix ichki qator'); teng(/'Hisobga tushgan'/.test(ui) && /'Qaytariladigan jami'/.test(ui) && /'Komissiya \(' \+/.test(ui), true, 'tafsilot');
           teng(/Data\.qarzniKomissiyasiBilanOchirish\(q\.id\)/.test(ui) && /Data\.qarzniKomissiyasiBilanQaytarish\(q, o\.komissiyalar\)/.test(ui), true, 'o\'chirish va bekor qilish'); teng(/tahrir\.qarz_bog_id && tahrir\.tur === 'xarajat'/.test(ui) && /return qarzShakli\(bogliQarz\)/.test(ui), true);
-          teng(/\.kom-juft \{/.test(t[1]), true); teng(/<meta name="versiya" content="0\.63\.0">/.test(t[2]), true);
+          teng(/\.kom-juft \{/.test(t[1]), true); teng(/<meta name="versiya" content="0\.64\.0">/.test(t[2]), true);
         });
       });
       // ---- 0.47.0: Qarzlar tartibi (TZ-sinxronlash.md 44-band) ----
@@ -6925,10 +6925,10 @@ function xfix(opts) {
           ['arrows-sort', 'calendar-plus', 'calendar-due', 'sort-descending-numbers', 'check'].forEach(function (k) { teng(Ikonlar.yollar(k) !== null && Ikonlar.yollar(k).length > 0, true, k); });
           teng(Calc.yerelKalitmi({ kalit: 'qarz-tartibi' }), false, 'sozlamalar to\'plamiga yozilmaydi');
           teng(/qarz-tartibi|QARZ_TARTIB/.test(t[4]) || /moliya-qarz-tartibi/.test(t[5]), false, 'baza, zaxira va sinxron kodi unga tegmaydi');
-          teng(/<meta name="versiya" content="0\.63\.0">/.test(t[3]), true);
+          teng(/<meta name="versiya" content="0\.64\.0">/.test(t[3]), true);
         });
       });
-      // ---- 0.63.0: Qarzlar ekrani — odam qatorlari, jami, filtr, qidiruv (TZ-sinxronlash.md 45-band) ----
+      // ---- 0.64.0: Qarzlar ekrani — odam qatorlari, jami, filtr, qidiruv (TZ-sinxronlash.md 45-band) ----
       var OQ = [
         qtZ('a1', 'berdim', 'Ali', 100000, '2026-10-01', '2026-10-09'), qtZ('a2', 'berdim', 'Ali', 50000, '2026-10-08', '2026-10-10'),
         qtZ('v1', 'berdim', 'Vali', 300000, '2026-10-05', '2026-10-16'), qtZ('b1', 'berdim', 'Bek', 10000, '2026-10-09', '2026-10-17'),
@@ -7027,10 +7027,10 @@ function xfix(opts) {
           teng(/Calc\.qarzHolatiniAlmashtir\(qarzHolati, x\[0\]\)/.test(ui) && /if \(o\.togridan\) ochish\(function \(\) \{ return qarzEkrani\(o\.qarzId\)/.test(ui) && /return odamEkrani\(o\.kalit\)/.test(ui), true, 'tab va qator');
           teng(/if \(!o\) \{ stek\.pop\(\); return bolimlar\.qarzlar\(\); \}/.test(ui) && /qarzShakli\(null, null, o\.yonalish, o\.shaxs\)/.test(ui) && /'Yangi qarz', 'asosiy-tugma'/.test(ui) && /'Qarzlar \(' \+ QARZ_TARTIB_MATNI\[tartib\]/.test(ui), true, 'odam ekrani');
           teng(/\.qarz-chip, [^{]*\{[^}]*min-height: 44px/.test(t[1]) && /\.qarz-chip-ich \{[^}]*height: 36px/.test(t[1]) && /\.odam-avatar \{/.test(t[1]) && /\.qj-summa \{ font-size: 20px/.test(t[1]), true, 'uslub');
-          teng(/<meta name="versiya" content="0\.63\.0">/.test(t[2]), true);
+          teng(/<meta name="versiya" content="0\.64\.0">/.test(t[2]), true);
         });
       });
-      // ---- 0.63.0: Qarzlar — "muddatgacha jami" kartasi (TZ-sinxronlash.md 58-band). Faqat uydirma ismlar ----
+      // ---- 0.64.0: Qarzlar — "muddatgacha jami" kartasi (TZ-sinxronlash.md 58-band). Faqat uydirma ismlar ----
       var MJ = [
         qtZ('m1', 'oldim', 'Olim', 500000, '2026-11-01', '2026-11-20'),                  // muddati o'tgan
         qtZ('m2', 'oldim', 'Karim', 1000000, '2026-11-10', '2026-12-05', 400000),        // qisman qaytarilgan: qolgan 600 000
@@ -7078,7 +7078,7 @@ function xfix(opts) {
           teng(/\.muddat-karta \{[^}]*color: #fff; background: #534AB7; border-radius: 16px/.test(css) && /\.muddat-tugma \{[^}]*min-height: 44px/.test(css) && /\.muddat-tugmalar \{[^}]*overflow-x: auto/.test(css), true, 'uslub');
         });
       });
-      // ---- 0.63.0: kishi sahifasida "muddatgacha jami" kartasi (TZ-sinxronlash.md 59-band). Faqat uydirma ismlar ----
+      // ---- 0.64.0: kishi sahifasida "muddatgacha jami" kartasi (TZ-sinxronlash.md 59-band). Faqat uydirma ismlar ----
       test('kishi muddatgacha jami (59.7): sana tugmalari ALOHIDA (yig\'ma emas), "Jami" — hamma muddatli qarzlar; qolgan summa; muddatsiz va boshqa kishi kirmaydi', function () {
         var P = MJ.concat([qtZ('p1', 'oldim', ' olim ', 150000, '2026-11-21', '2026-12-10', 50000), qtZ('p2', 'oldim', 'Olim', 40000, '2026-11-22', '2026-12-10'), qtZ('p3', 'berdim', 'Olim', 999000, '2026-11-21', '2026-12-01')]);
         tj(Calc.odamMuddatgachaJami(P, 'olim|oldim'), { tugmalar: [{ sana: '2026-11-20', summa: 500000, soni: 1 }, { sana: '2026-12-10', summa: 140000, soni: 2 }], hammasi: { summa: 640000, soni: 3 } },
@@ -7099,7 +7099,7 @@ function xfix(opts) {
           teng(/muddatKartasiniYasash\(m, \{ hammasi: 'Hammasi', sarlavha: Calc\.muddatSarlavhasi \}[^\n]*'muddat-karta'/.test(ui), true, 'umumiy karta o\'zgarmadi');
         });
       });
-      // ---- 0.63.0: umumiy to'lov — eng eski qarzdan yopish (TZ-sinxronlash.md 60-band). Faqat uydirma ismlar ----
+      // ---- 0.64.0: umumiy to'lov — eng eski qarzdan yopish (TZ-sinxronlash.md 60-band). Faqat uydirma ismlar ----
       function utQ(id, sana, vaqt, summa, yaratilgan, tolov) {
         var q = qtZ(id, 'oldim', 'Tez Karta', summa, sana, '2026-12-31', tolov); q.vaqt = vaqt; q.yaratilgan = yaratilgan; return q;
       }
@@ -7187,6 +7187,85 @@ function xfix(opts) {
           teng(/Calc\.tolovniTekshir\(x\.qarz,/.test(ui) && /tolovQoshilganQarz\(x\.qarz, r\.tolov\)/.test(ui) && /Data\.qarzlarniSaqlash\(yangilar\)/.test(ui) && /manfiyTekshiruvi\(\{ tur: 'tolov', yonalish: 'oldim', hisob_id: hisob\.value, summa: rej\.summa \}/.test(ui), true, 'saqlash');
           teng(/tasdiq\.disabled = !rej\.tayyor/.test(ui), true, 'Tasdiqlash holati');
           teng(/\.umumiy-karta \{[^}]*color: #fff; background: #534AB7; border-radius: 16px/.test(css) && /\.umumiy-qator\.yopildi \{[^}]*var\(--bg-success\)/.test(css) && /\.umumiy-qator\.qisman \{[^}]*var\(--bg-warning\)/.test(css), true, 'uslub');
+        });
+      });
+      // ---- 0.64.0: Qarzlar arxivi — yangi ko'rinish (TZ-sinxronlash.md 61-band). Faqat uydirma ismlar ----
+      function arQ(id, yo, sh, summa, sana, muddat, tolovlar) {
+        return { id: id, yonalish: yo, shaxs: sh, summa: summa, hisob_id: 'naqd', sana: sana, vaqt: '10:00', muddat: muddat || '', izoh: '',
+          tolovlar: (tolovlar || []).map(function (t, i) { return { id: id + 't' + i, sana: t[0], vaqt: t[1], summa: t[2], hisob_id: t[3] || 'naqd', deleted: t[4] === true }; }) };
+      }
+      var AR = [
+        arQ('m1', 'oldim', 'Tez Karta', 300000, '2026-10-02', '2026-11-30', [['2026-11-29', '14:00', 300000, 'karta']]),   // umumiy to'lov
+        arQ('m2', 'oldim', 'Tez Karta', 200000, '2026-10-05', '2026-11-20', [['2026-11-10', '09:00', 50000], ['2026-11-29', '14:00', 150000, 'karta']]),   // qisman oldin, keyin umumiy: 9 kun kech
+        arQ('m3', 'oldim', 'Tez Karta', 100000, '2026-10-07', '', [['2026-11-29', '14:00', 100000, 'karta']]),
+        arQ('m4', 'oldim', 'Tez Karta', 400000, '2026-10-08', '2026-12-01', [['2026-11-29', '14:00', 400000, 'karta']]),
+        arQ('b1', 'berdim', 'Ali', 250000, '2026-11-01', '2026-11-29', [['2026-11-29', '08:00', 250000]]),   // muddat kuni yopildi — muddatida
+        arQ('b2', 'berdim', 'Vali', 80000, '2026-09-01', '2026-10-01', [['2026-11-03', '12:00', 80000]]),   // 33 kun kech
+        arQ('o1', 'oldim', 'Bek', 60000, '2026-10-20', '', [['2026-11-29', '14:00', 60000, 'karta']]),   // boshqa kishi, bir xil vaqt — guruhga kirmaydi
+        arQ('x1', 'oldim', 'Sardor', 90000, '2026-10-01', '', [['2026-10-15', '10:00', 90000]]),   // oktyabrda yopilgan
+        arQ('x2', 'oldim', 'Zuhra', 70000, '2026-10-01', '', [['2026-11-02', '10:00', 30000]]),   // ochiq — kirmaydi
+        arQ('x3', 'oldim', 'Olim', 50000, '2026-10-01', '', [['2026-11-02', '10:00', 50000, 'naqd', true]]),   // to'lov o'chirilgan — ochiq
+        Object.assign(arQ('x4', 'berdim', 'Nodir', 40000, '2026-10-01', '', [['2026-11-02', '10:00', 40000]]), { deleted: true })   // o'chirilgan qarz
+      ];
+      test('qarzlar arxivi: yopgan to\'lov va yopilgan sana — summaga yetgan to\'lov (o\'chirilgani hisobga olinmaydi), ochiqda null', function () {
+        teng(Calc.qarzniYopganTolov(AR[1]).id, 'm2t1'); teng(Calc.qarzYopilganSana(AR[1]), '2026-11-29');
+        teng(Calc.qarzniYopganTolov(AR[8]), null, 'ochiq'); teng(Calc.qarzniYopganTolov(AR[9]), null, 'o\'chirilgan to\'lov');
+        var tartibsiz = arQ('t', 'oldim', 'A', 100, '2026-10-01', '', [['2026-11-05', '10:00', 60], ['2026-11-01', '10:00', 40]]);   // keyin kiritilgan, lekin sanasi kech
+        teng(Calc.qarzYopilganSana(tartibsiz), '2026-11-05', 'sana tartibida yig\'iladi');
+      });
+      test('qarzlar arxivi: muddat belgisi — muddatida (muddat kuni ham), N kun kech, muddatsiz', function () {
+        tj(Calc.arxivMuddatHolati(AR[4], '2026-11-29'), { tur: 'muddatida', kun: 0 });
+        tj(Calc.arxivMuddatHolati(AR[0], '2026-11-29'), { tur: 'muddatida', kun: 0 });
+        tj(Calc.arxivMuddatHolati(AR[1], '2026-11-29'), { tur: 'kech', kun: 9 });
+        tj(Calc.arxivMuddatHolati(AR[5], '2026-11-03'), { tur: 'kech', kun: 33 });
+        tj(Calc.arxivMuddatHolati(AR[2], '2026-11-29'), { tur: 'muddatsiz', kun: 0 });
+      });
+      test('qarzlar arxivi: oy tanlagich kelajakka o\'tmaydi; oy nomi va kun sarlavhasi', function () {
+        teng(Calc.arxivOySur('2026-11', 1, '2026-11-29'), null, 'kelajak oy yo\'q');
+        teng(Calc.arxivOySur('2026-11', -1, '2026-11-29'), '2026-10'); teng(Calc.arxivOySur('2026-01', -1, '2026-11-29'), '2025-12');
+        teng(Calc.arxivOySur('2026-10', 1, '2026-11-29'), '2026-11'); teng(Calc.arxivOySur('2025-12', 1, '2026-11-29'), '2026-01');
+        teng(Calc.arxivOyNomi('2026-11'), 'Noyabr 2026');
+        teng(Calc.arxivKunSarlavhasi('2026-11-29', '2026-11-29'), '29-noyabr, yakshanba');
+        teng(Calc.arxivKunSarlavhasi('2025-11-29', '2026-11-29'), '29-noyabr 2025, shanba');
+      });
+      test('qarzlar arxivi: oy jamlari (filtrga bog\'liq emas), kun guruhlari yangisi tepada, kun summasi', function () {
+        var a = Calc.yopilganArxiv(AR, '2026-11', 'hammasi');
+        tj(a.jami, { summa: 300000 + 200000 + 100000 + 400000 + 250000 + 80000 + 60000, soni: 7, muddatida: 3 });
+        tj(a.kunlar.map(function (k) { return [k.sana, k.summa]; }), [['2026-11-29', 1310000], ['2026-11-03', 80000]]);
+        tj(Calc.yopilganArxiv(AR, '2026-11', 'oldim').jami, a.jami, 'karta filtrga bog\'liq emas');
+        tj(Calc.yopilganArxiv(AR, '2026-11', 'berdim').kunlar.map(function (k) { return [k.sana, k.summa]; }), [['2026-11-29', 250000], ['2026-11-03', 80000]]);
+        var okt = Calc.yopilganArxiv(AR, '2026-10', 'hammasi');
+        tj([okt.jami.soni, okt.kunlar.length, okt.kunlar[0].bloklar[0].qator.qarz.id], [1, 1, 'x1']);
+        tj(Calc.yopilganArxiv(AR, '2026-12', 'hammasi').kunlar, [], 'bo\'sh oy');
+        tj(Calc.yopilganArxiv([], '2026-11', 'hammasi').jami, { summa: 0, soni: 0, muddatida: 0 });
+      });
+      test('qarzlar arxivi: umumiy to\'lov guruhi — bir kishi, olingan, yopgan to\'lov bir xil sana/vaqt/hisob; boshqa kishi alohida', function () {
+        var kun = Calc.yopilganArxiv(AR, '2026-11', 'hammasi').kunlar[0];
+        tj(kun.bloklar.map(function (b) { return b.tur === 'umumiy' ? 'U:' + b.shaxs + ':' + b.qatorlar.map(function (r) { return r.qarz.id; }).join('+') : b.qator.qarz.id; }),
+          ['o1', 'U:Tez Karta:m4+m3+m2+m1', 'b1'], 'bir vaqtda: qarz sanasi yangisi oldin; boshqa kishi alohida; ertalabki oxirida');
+        tj(Calc.yopilganArxiv(AR, '2026-11', 'berdim').kunlar[0].bloklar.map(function (b) { return b.tur; }), ['qator']);
+        var bitta = Calc.yopilganArxiv([AR[0], AR[4]], '2026-11', 'hammasi').kunlar[0].bloklar;
+        tj(bitta.map(function (b) { return b.tur; }), ['qator', 'qator'], 'bitta qarz guruh emas');
+        var boshqaHisob = [AR[0], Object.assign({}, AR[2], { tolovlar: [{ id: 'z', sana: '2026-11-29', vaqt: '14:00', summa: 100000, hisob_id: 'naqd' }] })];
+        tj(Calc.yopilganArxiv(boshqaHisob, '2026-11', 'hammasi').kunlar[0].bloklar.map(function (b) { return b.tur; }), ['qator', 'qator'], 'boshqa hisob — guruh emas');
+        var qator = kun.bloklar[1].qatorlar[2];
+        tj([qator.yopSana, qator.holat], ['2026-11-29', { tur: 'kech', kun: 9 }]);
+      });
+      test('qarzlar arxivi: kiritilgan massivga tegmaydi, yangi maydon qo\'shmaydi', function () {
+        var oldin = JSON.stringify(AR);
+        Calc.yopilganArxiv(AR, '2026-11', 'hammasi');
+        teng(JSON.stringify(AR), oldin);
+      });
+      test('qarzlar arxivi: ui.js va uslub — sarlavha, karta, filtr, guruh matnlari, holat xotirada', function () {
+        return Promise.all(['js/ui.js', 'style.css'].map(matnOl)).then(function (t) {
+          var ui = t[0], css = t[1];
+          teng(/el\('h1', 'Yopilgan qarzlar'\)/.test(ui) && /belgiTugmasiIkon\('chevron-left', 'Orqaga', orqaga/.test(ui), true, 'sarlavha va orqaga');
+          teng(/'Qaytarildi'/.test(ui) && /' ta qarz yopildi'/.test(ui) && /' tasi muddatida'/.test(ui) && /Calc\.arxivOySur\(/.test(ui), true, 'karta');
+          teng(/\['hammasi', 'Hammasi'\], \['oldim', 'Olingan'\], \['berdim', 'Berilgan'\]/.test(ui), true, 'filtr');
+          teng(/'Umumiy to\\'lov · ' \+ bl\.shaxs/.test(ui) && /'\+ yana ' \+ \(bl\.qatorlar\.length - 2\) \+ ' ta qarz'/.test(ui), true, 'guruh');
+          teng(/' kun kechikdi'/.test(ui) && /'muddatsiz'/.test(ui) && /'Olingan: '/.test(ui) && /'Berilgan · '/.test(ui), true, 'qator');
+          teng(/arxivHolati = \{ oy: null, filtr: 'hammasi' \}; ochish\(yopilganQarzlarEkrani/.test(ui) && !/localStorage[^\n]*arxivHolati/.test(ui), true, 'holat xotirada');
+          teng(/\.arxiv-karta \{[^}]*color: #fff; background: #0f8b6d/.test(css) && /\.arxiv-belgi\.muddatida \{[^}]*--bg-success/.test(css), true, 'uslub');
         });
       });
       // ---- Eslatmalar (TZ 46-band): sof funksiyalar ----
@@ -7520,7 +7599,7 @@ function xfix(opts) {
           teng(/'js\/eslatma-sof\.js' \+ v/.test(sw) && /'js\/eslatma\.js' \+ v/.test(sw) && /'sw-push\.js' \+ v/.test(sw), true, 'royxat');
           teng(/indexedDB|IDBDatabase|IDBFactory|openDatabase|localStorage|fetch\(/i.test(swp), false, 'sw-push.js bazaga/tarmoqqa tegmaydi');
           teng(/\.eslatma-vaqt \{[^}]*min-height: 44px/.test(t[3]) && /\.eslatma-chip \{[^}]*min-height: 44px/.test(t[3]) && /\.eslatma-sinov \{[^}]*min-height: 48px/.test(t[3]) && /\.almashtirgich \{[^}]*height: 44px/.test(t[3]), true, 'tugmalar >= 44 px');
-          teng(/<meta name="versiya" content="0\.63\.0">/.test(t[4]) && /js\/eslatma-sof\.js\?v=0\.63\.0/.test(t[4]) && /js\/eslatma\.js\?v=0\.63\.0/.test(t[4]), true, 'index.html');
+          teng(/<meta name="versiya" content="0\.64\.0">/.test(t[4]) && /js\/eslatma-sof\.js\?v=0\.64\.0/.test(t[4]) && /js\/eslatma\.js\?v=0\.64\.0/.test(t[4]), true, 'index.html');
           teng(t[4].indexOf('eslatma-sof.js') < t[4].indexOf('eslatma.js') && t[4].indexOf('kirish.js') < t[4].indexOf('eslatma-sof.js') && t[4].indexOf('yuklash.js') < t[4].indexOf('eslatma-sof.js') && t[4].indexOf('ikonlar.js') < t[4].indexOf('eslatma-sof.js') && t[4].indexOf('eslatma.js') < t[4].indexOf('js/ui.js'), true, 'tartib');
           var kod = (t[5] + t[6]).replace(/\/\/[^\n]*/g, '');
           teng(/indexedDB|Data\.saqlash|Data\.hammasi/.test(kod), false, 'IndexedDB ga tegmaydi'); teng(/service_role|console\./.test(kod), false);
@@ -8271,7 +8350,7 @@ function xfix(opts) {
           .then(function () { return Sinxron.birinchi('olish'); }).then(function (n) { teng(n.ok, true, n.xato); return jonli(); })
           .then(function (m) { teng(m.yozuvlar.length, 1); teng(m.qarzlar.length, 2); teng(m.qarzlar.map(function (q) { return q.shaxs; }).sort().join(), 'Ali,Vali'); });
       });
-      // --- Bo'lib to'lash: kim darhol qaytardi (TZ-sinxronlash.md 57-band; 57.8 — 0.63.0 da ikki holat va "tushdi" hisobi) ---
+      // --- Bo'lib to'lash: kim darhol qaytardi (TZ-sinxronlash.md 57-band; 57.8 — 0.64.0 da ikki holat va "tushdi" hisobi) ---
       // 0.59.0 dagi uch holatli (naqd/karta) va "Naqd hisob yo'q" testlari 57.8 qoidasiga moslab almashtirildi: holat endi qarz <-> berdi, hisobni foydalanuvchi tanlaydi.
       function tengJ(a, b, izoh) { teng(JSON.stringify(a), JSON.stringify(b), izoh); }
       test('bo\'lib to\'lash holati: ikki holatli aylanma qarz <-> berdi, nomlar', function () {

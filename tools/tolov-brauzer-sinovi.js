@@ -44,7 +44,10 @@ async function senariy(brauzer, tema) {
   const qarz = (shaxs) => p.evaluate(async (s) => (await Data.hammasiniOqish()).qarzlar.filter((q) => q.shaxs === s)[0], shaxs);
   const qoldiq = (nom) => p.evaluate(async (nom) => { const [h, y, q] = await Promise.all([Data.hammasi('hisoblar'), Data.hammasi('yozuvlar'), Data.hammasi('qarzlar')]); return Calc.hisobQoldigi(h.filter((x) => x.nom === nom)[0], y, q); }, nom);
   const qatorlar = () => p.evaluate(() => [...document.querySelectorAll('.tolov-qator')].map((r) => [r.querySelector('.tolov-sana').textContent, r.querySelector('.tolov-hisob').textContent, r.querySelector('.tolov-summa').textContent]));
-  const yopilganOch = async () => { await p.click('[data-bolim="qarzlar"]'); await p.waitForSelector('.qarz-tanlov'); await p.click('.arxiv-tugma'); await p.waitForSelector('.qarz-qator'); };
+  const yopilganOch = async () => { await p.click('[data-bolim="qarzlar"]'); await p.waitForSelector('.qarz-tanlov'); await p.click('.arxiv-tugma'); await p.waitForSelector('.arxiv-karta');
+    // 61-band: arxiv joriy oydan ochiladi; qarz yopilgan oyga (2026-10) qadar orqaga o'tiladi
+    for (let i = 0; i < 36 && !(await p.locator('.qarz-qator').count()); i++) await p.click('[data-oy="oldingi"]');
+    await p.waitForSelector('.qarz-qator'); };
   const qarzlarOch = async (shaxs, tanlov) => { await p.click('[data-bolim="qarzlar"]'); await p.waitForSelector('.qarz-tanlov'); await p.click('[data-tanlov="' + tanlov + '"]'); await p.click('.odam-qator[data-shaxs="' + shaxs + '"]'); await p.waitForSelector('.qarz-tafsilot'); };
 
   // ======== 1) Yopilgan qarz: to'lovlar ro'yxati va "⋯" ========

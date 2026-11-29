@@ -1083,6 +1083,77 @@
     return { qatorlar: qatorlar, summa: summa, jamiQarz: jamiQarz, yopiladi: yopiladi, qoladi: Math.max(0, jamiQarz - summa), ortiqcha: ortiqcha,
       tayyor: summa > 0 && ortiqcha === 0 && qatorlar.length > 0 };
   }
+  // ---- Qarzlar arxivi: yangi ko'rinish (61-band). Hammasi mavjud maydonlardan hisoblanadi (yangi maydon yo'q) ----
+  // Qarzni yopgan to'lov: o'chirilmagan to'lovlar sana+vaqt (teng bo'lsa id) tartibida yig'ilib, jami qarz summasiga yetgan to'lov. Yopilmagan yoki to'lovsiz bo'lsa null.
+  function qarzniYopganTolov(q) {
+    if (!q || !qarzYopilganmi(q)) return null;
+    function kalit(t) { return sanaVaqtKaliti(t.sana || '', t.vaqt) + ' ' + (t.id || ''); }
+    var tl = (q.tolovlar || []).filter(function (t) { return t && t.deleted !== true; }).sort(function (a, b) { return matnTaqqos(kalit(a), kalit(b)); });
+    var yigindi = 0;
+    for (var i = 0; i < tl.length; i++) { yigindi += tl[i].summa; if (yigindi >= q.summa) return tl[i]; }
+    return null;
+  }
+  // Yopilgan sana: yopgan to'lov sanasi; to'lov bo'lmasa (summa 0) qarz sanasi
+  function qarzYopilganSana(q) { var t = qarzniYopganTolov(q); return t ? t.sana : q.sana; }
+  // Belgi: muddat yo'q — 'muddatsiz'; yopilgan sana muddatdan kech emas — 'muddatida'; aks holda 'kech' va necha kun
+  function arxivMuddatHolati(q, yopSana) {
+    if (!q.muddat) return { tur: 'muddatsiz', kun: 0 };
+    var kun = kunFarqi(q.muddat, yopSana);
+    return kun > 0 ? { tur: 'kech', kun: kun } : { tur: 'muddatida', kun: 0 };
+  }
+  // Oy tanlagich: n oy suradi; bugungi oydan keyingi (kelajak) oyga o'tilmaydi — null
+  function arxivOySur(oy, n, bugunSana) {
+    var y = oyKalitiSur(oy, n);
+    return y > bugunSana.slice(0, 7) ? null : y;
+  }
+  function arxivOyNomi(oy) { return OY_NOMLARI[parseInt(oy.slice(5, 7), 10) - 1] + ' ' + oy.slice(0, 4); }
+  // Guruh sarlavhasi: "29-noyabr, yakshanba"; boshqa yilda yil qo'shiladi: "29-noyabr 2025, shanba"
+  function arxivKunSarlavhasi(sana, bugunSana) {
+    var p = sanaQismlari(sana);
+    return p.d + '-' + OY_NOMLARI[p.m - 1].toLowerCase() + (sana.slice(0, 4) === bugunSana.slice(0, 4) ? '' : ' ' + p.y) + ', ' + haftaKuni(sana).toLowerCase();
+  }
+  // Arxiv ko'rinishi. oy: 'YYYY-MM' (yopilgan oy), filtr: 'hammasi' | 'oldim' | 'berdim'.
+  // jami — tanlangan oydagi BARCHA yopilgan qarzlar (filtrga bog'liq emas): { summa, soni, muddatida }.
+  // kunlar — filtrga mos qarzlar yopilgan kuni bo'yicha, yangisi tepada: { sana, summa, bloklar }.
+  // Blok: { tur: 'qator', qator } yoki { tur: 'umumiy', shaxs, qatorlar } — bitta umumiy to'lov (60-band) bilan yopilgan 2+ qarz:
+  // olingan, bir kishi, yopgan to'lovlari bir xil sana, vaqt va hisobda (umumiy to'lov izohi saqlanmaydi, 60.4 — shuning uchun shu belgilar bo'yicha).
+  // Qator: { qarz, yopSana, yopVaqt, holat }.
+  function yopilganArxiv(qarzlar, oy, filtr) {
+    var hammasi = [];
+    (qarzlar || []).forEach(function (q) {
+      if (!q || q.deleted === true || !qarzYopilganmi(q)) return;
+      var t = qarzniYopganTolov(q), yopSana = t ? t.sana : q.sana;
+      if (String(yopSana).slice(0, 7) !== oy) return;
+      hammasi.push({ qarz: q, yopSana: yopSana, yopVaqt: t ? (t.vaqt || '00:00') : (q.vaqt || '00:00'), tolov: t, holat: arxivMuddatHolati(q, yopSana) });
+    });
+    var jami = { summa: 0, soni: hammasi.length, muddatida: 0 };
+    hammasi.forEach(function (r) { jami.summa += r.qarz.summa; if (r.holat.tur === 'muddatida') jami.muddatida++; });
+    var mos = hammasi.filter(function (r) { return !filtr || filtr === 'hammasi' || r.qarz.yonalish === filtr; });
+    mos.sort(function (a, b) {
+      return matnTaqqos(sanaVaqtKaliti(b.yopSana, b.yopVaqt), sanaVaqtKaliti(a.yopSana, a.yopVaqt)) ||
+        matnTaqqos(sanaVaqtKaliti(b.qarz.sana, b.qarz.vaqt), sanaVaqtKaliti(a.qarz.sana, a.qarz.vaqt)) || matnTaqqos(String(a.qarz.id), String(b.qarz.id));
+    });
+    function umumiyKalit(r) {
+      return r.tolov && r.qarz.yonalish === 'oldim' ? [r.yopSana, r.yopVaqt, r.tolov.hisob_id, odamKaliti(r.qarz)].join('\u0001') : null;
+    }
+    var soni = {};
+    mos.forEach(function (r) { var k = umumiyKalit(r); if (k) soni[k] = (soni[k] || 0) + 1; });
+    var kunlar = [], kunXarita = {}, guruhXarita = {};
+    mos.forEach(function (r) {
+      var kun = kunXarita[r.yopSana];
+      if (!kun) { kun = kunXarita[r.yopSana] = { sana: r.yopSana, summa: 0, bloklar: [] }; kunlar.push(kun); }
+      kun.summa += r.qarz.summa;
+      var k = umumiyKalit(r);
+      if (k && soni[k] >= 2) {
+        if (!guruhXarita[k]) {
+          guruhXarita[k] = { tur: 'umumiy', shaxs: r.qarz.shaxs, qatorlar: [] };
+          kun.bloklar.push(guruhXarita[k]);
+        }
+        guruhXarita[k].qatorlar.push(r);
+      } else kun.bloklar.push({ tur: 'qator', qator: r });
+    });
+    return { oy: oy, jami: jami, kunlar: kunlar };
+  }
   // Tanlov: avvalgi tanlov (sana yoki 'hammasi') hali bor bo'lsa o'sha, aks holda eng yaqin muddat (birinchi tugma), muddat yo'q bo'lsa 'hammasi'
   function muddatgachaTanlov(m, oldingi) {
     if (!m) return null;
@@ -2313,7 +2384,7 @@
     MANFIY_REJIMLAR: MANFIY_REJIMLAR, manfiyRejimlar: manfiyRejimlar, manfiyRejimi: manfiyRejimi, amalTasiri: amalTasiri, eskiniOlibTashla: eskiniOlibTashla, manfiyTekshir: manfiyTekshir,
     tolanganSumma: tolanganSumma, qarzQolgan: qarzQolgan, qarzYopilganmi: qarzYopilganmi, qarzMuddatiOtdimi: qarzMuddatiOtdimi,
     QARZ_KATEGORIYALAR: QARZ_KATEGORIYALAR, qarzKategoriyami: qarzKategoriyami, qarzKirdimi: qarzKirdimi, qarzYozuvlari: qarzYozuvlari, qarzniYangilash: qarzniYangilash, qarzniTekshir: qarzniTekshir, tolovniTekshir: tolovniTekshir, qarzlarJami: qarzlarJami,
-    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
+    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, qarzniYopganTolov: qarzniYopganTolov, qarzYopilganSana: qarzYopilganSana, arxivMuddatHolati: arxivMuddatHolati, arxivOySur: arxivOySur, arxivOyNomi: arxivOyNomi, arxivKunSarlavhasi: arxivKunSarlavhasi, yopilganArxiv: yopilganArxiv, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
     davrChegarasi: davrChegarasi, davrniSur: davrniSur, davrNomi: davrNomi, kunQosh: kunQosh,
     foizlar: foizlar, hisobot: hisobot, taqqoslash: taqqoslash, belgiliSum: belgiliSum, belgiliFoiz: belgiliFoiz,
     qadamlar: qadamlar, wizardBoshlash: wizardBoshlash, wizardKeyingi: wizardKeyingi, wizardOrqaga: wizardOrqaga,

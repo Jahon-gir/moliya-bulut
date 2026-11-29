@@ -1,4 +1,4 @@
-// Qarzlar: kishi sahifasidagi "muddatgacha jami" kartasi (TZ-sinxronlash.md 59-band) uchun brauzer sinovi: HAQIQIY ilova, faqat UYDIRMA ma'lumot.
+// Qarzlar: kishi sahifasidagi "muddatgacha jami" kartasi (TZ-sinxronlash.md 59-band, 59.7) uchun brauzer sinovi: HAQIQIY ilova, faqat UYDIRMA ma'lumot.
 // Faqat ishlab chiqish vaqtida; ilovaning o'zi uni ishlatmaydi.
 // Ishga tushirish: avval  python3 -m http.server 8000  (repozitoriy papkasida), keyin  node tools/qarz-odam-muddat-brauzer-sinovi.js [rasmlar_papkasi]
 // (PLAYWRIGHT_MODULE, ILOVA_MANZIL ixtiyoriy). 360 px, yorug' va qorong'i rejim. Xato bo'lsa chiqish kodi 1.
@@ -36,7 +36,7 @@ async function senariy(brauzer, tema) {
   const OYT = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const yil = new Date().getFullYear();
   const qisqa = (n) => { const s = iso(n), y = +s.slice(0, 4); return +s.slice(8) + '-' + OY[+s.slice(5, 7) - 1] + (y === yil ? '' : ' ' + y); };
-  const toliq = (n) => { const s = iso(n), y = +s.slice(0, 4); return +s.slice(8) + '-' + OYT[+s.slice(5, 7) - 1] + (y === yil ? 'gacha' : ' ' + y + '-yilgacha'); };
+  const toliq = (n) => { const s = iso(n), y = +s.slice(0, 4); return +s.slice(8) + '-' + OYT[+s.slice(5, 7) - 1] + (y === yil ? '' : ' ' + y); };
 
   await p.evaluate(async () => {
     await Data.saqlash('hisoblar', { yaratilgan: new Date().toISOString(), nom: 'Karta A', tur: 'karta', belgi: 'karta', rang: '#2F5DDB', oxirgi4: '', boshlangich_qoldiq: 10000000, arxivlangan: false });
@@ -67,15 +67,17 @@ async function senariy(brauzer, tema) {
   await kishiga('Tez Karta');
   teng(await p.evaluate(() => { const k = document.querySelector('#odam-muddat-karta'), j = document.querySelector('.odam-jami'), r = document.querySelector('.odam-qarzlar');
     return [k.previousElementSibling === j, !!(k.compareDocumentPosition(r) & 4), !document.querySelector('#muddat-karta')]; }), [true, true, true], 'joyi: "Jami qolgan" ostida, ro\'yxatdan oldin; umumiy karta bu yerda yo\'q');
-  teng(await karta(), { tugmalar: [qisqa(-3) + '*', qisqa(6)], sarlavha: toliq(-3) + ' · 1 ta qarz', summa: '500 000 so\'m' }, 'boshlang\'ich: eng yaqin muddat, "Hammasi" yo\'q, muddatsiz kirmaydi');
+  teng(await karta(), { tugmalar: [qisqa(-3) + '*', qisqa(6), 'Jami'], sarlavha: toliq(-3) + ' · 1 ta qarz', summa: '500 000 so\'m' }, 'boshlang\'ich: eng yaqin muddat, oxirida "Jami"');
   await p.click('#odam-muddat-karta .muddat-tugma:nth-child(2)');
-  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6) + '*'], sarlavha: toliq(6) + ' · 3 ta qarz', summa: '1 800 000 so\'m' }, 'yig\'ma: o\'tgan + qolgan summa + shu kun');
+  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6) + '*', 'Jami'], sarlavha: toliq(6) + ' · 2 ta qarz', summa: '1 300 000 so\'m' }, 'alohida: faqat shu kun (qisman qaytarilganda qolgan summa), o\'tgan qo\'shilmaydi');
+  await p.click('#odam-muddat-karta .muddat-tugma[data-sana="hammasi"]');
+  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6), 'Jami*'], sarlavha: 'Jami · 3 ta qarz', summa: '1 800 000 so\'m' }, '"Jami": hamma muddatli qarzlar, muddatsiz kirmaydi');
   const kor = await p.evaluate(() => {
     const k = document.querySelector('#odam-muddat-karta'), cs = getComputedStyle(k), tg = k.querySelectorAll('.muddat-tugma'), ich = (b) => getComputedStyle(b.querySelector('.muddat-tugma-ich'));
-    return [cs.backgroundColor, cs.color, cs.borderTopLeftRadius, [ich(tg[1]).backgroundColor, ich(tg[1]).color], [ich(tg[0]).backgroundColor, ich(tg[0]).color], [...tg].every((b) => b.getBoundingClientRect().height >= 44),
+    return [cs.backgroundColor, cs.color, cs.borderTopLeftRadius, [ich(tg[2]).backgroundColor, ich(tg[2]).color], [ich(tg[0]).backgroundColor, ich(tg[0]).color], [...tg].every((b) => b.getBoundingClientRect().height >= 44),
       getComputedStyle(k.querySelector('.muddat-tugmalar')).overflowX, document.documentElement.scrollWidth <= 360, k.getAttribute('aria-label')];
   });
-  teng(kor, ['rgb(83, 74, 183)', 'rgb(255, 255, 255)', '16px', ['rgb(255, 255, 255)', 'rgb(83, 74, 183)'], ['rgba(255, 255, 255, 0.2)', 'rgb(255, 255, 255)'], true, 'auto', true, 'Shu kishidan olingan qarzlar: muddatgacha jami'], 'ko\'rinish (' + tema + ')');
+  teng(kor, ['rgb(83, 74, 183)', 'rgb(255, 255, 255)', '16px', ['rgb(255, 255, 255)', 'rgb(83, 74, 183)'], ['rgba(255, 255, 255, 0.2)', 'rgb(255, 255, 255)'], true, 'auto', true, 'Shu kishidan olingan qarzlar: muddatlar bo\'yicha'], 'ko\'rinish (' + tema + ')');
   await rasm('1-kishi');
 
   // ---- 2) Darhol yangilanish (tanlov saqlanadi) ----
@@ -88,8 +90,8 @@ async function senariy(brauzer, tema) {
   await p.waitForSelector('#odam-muddat-karta');
   if (!(await p.locator('.odam-ekran-bosh').count())) await kishiga('Tez Karta');
   let k = await karta();
-  teng([k.tugmalar.length, k.tugmalar.includes(qisqa(1)), k.summa], [3, true, '1 850 000 so\'m'], 'qo\'shilgandan keyin: yangi tugma, summa yangilandi');
-  teng(k.tugmalar.includes(qisqa(6) + '*'), true, 'tanlov saqlandi');
+  teng([k.tugmalar.length, k.tugmalar.includes(qisqa(1)), k.summa], [4, true, '1 850 000 so\'m'], 'qo\'shilgandan keyin: yangi tugma, summa yangilandi');
+  teng(k.tugmalar.includes('Jami*'), true, 'tanlov saqlandi');
   // b) qisman qaytarish
   await p.click('.odam-qarz:has-text("50 000")'); await p.waitForSelector('.xavfli-tugma');
   await p.click('button:has-text("Qaytardim (to")'); await p.waitForSelector('#t-summa');
@@ -100,12 +102,14 @@ async function senariy(brauzer, tema) {
   await p.click('.odam-qarz:has-text("30 000")'); await p.waitForSelector('.xavfli-tugma');
   await p.click('.xavfli-tugma'); await p.waitForSelector('#odam-muddat-karta');
   k = await karta();
-  teng([k.tugmalar.length, k.summa], [2, '1 800 000 so\'m'], 'o\'chirilgandan keyin');
+  teng([k.tugmalar.length, k.summa], [3, '1 800 000 so\'m'], 'o\'chirilgandan keyin');
   // d) sinxron (haqiqiy "tortildi" yo'li)
   await qarzYoz('oldim', 'Tez Karta', 100000, -1, 6);
   await p.evaluate(() => window.__tortildi(1));
   await p.waitForFunction(() => /1 900 000/.test(document.querySelector('#odam-muddat-karta .muddat-summa').textContent));
-  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6) + '*'], sarlavha: toliq(6) + ' · 4 ta qarz', summa: '1 900 000 so\'m' }, 'sinxrondan keyin darhol, tanlov saqlandi');
+  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6), 'Jami*'], sarlavha: 'Jami · 4 ta qarz', summa: '1 900 000 so\'m' }, 'sinxrondan keyin darhol, tanlov saqlandi');
+  await p.click('#odam-muddat-karta .muddat-tugma:nth-child(2)');
+  teng(await karta(), { tugmalar: [qisqa(-3), qisqa(6) + '*', 'Jami'], sarlavha: toliq(6) + ' · 3 ta qarz', summa: '1 400 000 so\'m' }, 'sinxrondan keyin: sana tugmasi alohida');
   // e) orqaga va qayta ochilsa: yana eng yaqin muddat
   await p.click('.orqaga-tugma'); await p.waitForSelector('#muddat-karta');
   await kishiga('Tez Karta');

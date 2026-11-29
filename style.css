@@ -1798,3 +1798,27 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .gp-mos-ikon { flex: none; display: inline-flex; margin-top: 1px; }
 .gp-izoh-matn { padding: 10px 12px; font-size: 14px; line-height: 1.45; color: var(--matn); background: var(--gp-man-izoh-fon); border: 1px solid var(--chiziq); border-radius: 12px; overflow-wrap: anywhere; }
 .gp-izoh-yana { margin-top: 4px; font-size: 13px; color: var(--xira); }
+
+/* Qarzlar: umumiy to'lov (60-band). Binafsha karta yorug' va qorong'i rejimda bir xil; holat ranglari --bg-success/--bg-warning tokenlaridan */
+.umumiy-tolash-tugma { margin-bottom: 12px; }
+.umumiy-karta { margin: 12px 0; padding: 16px; color: #fff; background: #534AB7; border-radius: 16px; }
+.umumiy-sarlavha { display: block; font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.umumiy-summa { display: block; width: 100%; box-sizing: border-box; min-height: 56px; margin: 10px 0 8px; padding: 0 14px; font: inherit; font-size: 28px; font-weight: 800; color: #fff; background: rgba(255, 255, 255, 0.16); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 12px; outline: none; }
+.umumiy-summa::placeholder { color: rgba(255, 255, 255, 0.6); }
+.umumiy-summa:focus { border-color: #fff; }
+.umumiy-summa.xatoli { border-color: #ffb4ab; }
+.umumiy-izoh { font-size: 13px; color: rgba(255, 255, 255, 0.88); }
+.umumiy-korsatkich { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.umumiy-kichik { padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--matn); background: var(--karta); border: 1px solid var(--chiziq); border-radius: 12px; }
+.umumiy-ortiqcha:empty { display: none; }
+.umumiy-ortiqcha { margin: 6px 0; font-weight: 600; }
+.umumiy-royxat h2 { margin-bottom: 8px; }
+.umumiy-qator { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 4px -8px; padding: 6px 8px; border-radius: 10px; }
+.umumiy-qator-chap { min-width: 0; }
+.umumiy-qator-sana { font-size: 14px; }
+.umumiy-qator.yopildi { color: var(--text-success); background: var(--bg-success); }
+.umumiy-qator.qisman { color: var(--text-warning); background: var(--bg-warning); }
+.umumiy-qator.yopildi .xira, .umumiy-qator.qisman .xira { color: inherit; opacity: .85; }
+.umumiy-holat { flex: 0 0 auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.umumiy-tolov .asosiy-tugma { width: 100%; margin-top: 12px; }
+.umumiy-tolov .asosiy-tugma:disabled { opacity: .45; cursor: not-allowed; }

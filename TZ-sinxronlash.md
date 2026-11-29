@@ -2077,3 +2077,43 @@ Server va sxema o'zgarmaydi. 59.1 (joylashuv), 59.3 (ko'rinish) va 59.4 (yangila
 - Umumiy karta bilan bitta chizish funksiyasi (`muddatKartasiniYasash`): oxirgi tugma nomi ("Hammasi"/"Jami") va sana yozuvi parametr bilan beriladi.
 - **Sinov:** `tests.html?faqat=muddatgacha` (7; kishi testlari yangi qoidaga almashtirildi), to'liq `tests.html` 781 / 781; `tools/qarz-odam-muddat-brauzer-sinovi.js` yangilandi (34 tekshiruv: alohida summa, "Jami", qo'shish/qaytarish/o'chirish/sinxron), `tools/qarz-muddat-brauzer-sinovi.js` (umumiy karta, 32) o'zgarmay o'tdi. **Tekshirilmagan:** haqiqiy telefon.
 - **Qabul qilingan taxmin:** "Jami" faqat muddatli qarzlar yig'indisi (kartaning ustidagi "Jami qolgan" esa muddatsizlarni ham o'z ichiga oladi, shuning uchun ular farq qilishi mumkin).
+
+## 60. Qarzlar: umumiy to'lov (eng eski qarzdan yopish) (0.63.0)
+
+Kishining ichki sahifasida bitta summa bilan shu kishidan olingan bir nechta qarzni ketma-ket yopish. **Server va sxema o'zgarmaydi** (yangi jadval yoki maydon yo'q, SQL va qayta joylash kerak emas): har tegilgan qarzga oddiy qaytarishdagi `qarz.tolovlar` qatori qo'shiladi (18.3/51), sinxron va zaxira avvalgidek.
+
+### 60.1. Joyi
+- Kishi sahifasida (45.4) binafsha "muddatgacha jami" kartasi (59) ostida, "Yangi qarz" tugmasi va ro'yxatdan oldin: "Umumiy to'lash" tugmasi (≥ 44 px). Binafsha karta yo'q bo'lsa (muddatli qarz yo'q), "Jami qolgan" kartasi ostida.
+- Faqat "Olingan qarzlar" kishisida (siz to'laysiz). Kishi sahifasi faqat ochiq qarzlar bilan ochiladi; ochiq qarz qolmasa sahifa ro'yxatga qaytadi, ya'ni tugma ham chiqmaydi.
+
+### 60.2. Ekran ("Umumiy to'lash", mavjud `ochish`/"← Orqaga" mexanizmi)
+- Binafsha karta (`#534AB7`, oq matn, 16 px burchak): "<ism>ga umumiy to'lov", katta summa maydoni (raqamli klaviatura, avtofokus, mingliklar ajratiladi) va "Eng birinchi olingan qarzdan boshlab yopiladi" izohi.
+- Ikki kichik ko'rsatkich: "Yopiladi: N ta qarz" va "Qarz qoladi: X so'm" (to'lovdan keyin shu kishiga jami qarz).
+- "Pul qaysi hisobdan chiqdi" (hisob tanlovi; boshlang'ichi — eng eski qarzning hisobi, arxivlangan bo'lsa birinchi faol hisob).
+- Ro'yxat "Qarzlar (eng eskisi tepada)": har qarz — olingan sana va "Qolgan: X so'm". Summa yozilgan zahoti jonli: to'liq yopiladigani yashil fon (`--bg-success`), o'ngda "Yopildi"; qisman yopiladigani sariq fon (`--bg-warning`), o'ngda "X so'm qoldi"; tegilmaydiganlari oddiy.
+- Pastda "Tasdiqlash". Yorug' va qorong'i rejim (holat ranglari 57-banddagi tokenlar; binafsha karta ikkala rejimda bir xil), 360 px.
+
+### 60.3. Navbat va hisob (sof funksiya `Calc.umumiyTolovRejasi(qarzlar, kalit, summaMatn)`)
+- Faqat shu kishidan (`odamKaliti`) OLINGAN, o'chirilmagan, to'liq qaytarilmagan qarzlar.
+- **Navbat:** olingan sana va vaqt bo'yicha (eng eskisi birinchi); teng bo'lsa oldin kiritilgani (`yaratilgan`), keyin id.
+- **Qisman yopish:** har qarzning QOLGAN summasi olinadi (oldingi qaytarishlar hisobga olinadi). Summa navbat bilan taqsimlanadi; pul yetmagan qarz qisman yopiladi ("X so'm qoldi"), undan keyingilarga tegilmaydi.
+- **Ortiqcha summa:** summa shu kishining jami qolgan qarzidan ko'p bo'lsa "Ortiqcha X so'm — summani kamaytiring" (qizil) va Tasdiqlash o'chiq. Summa bo'sh, 0 yoki noto'g'ri bo'lsa ham Tasdiqlash o'chiq.
+
+### 60.4. Saqlash
+- Har TEGILGAN qarzga BITTA to'lov, oddiy qaytarishdagi AYNAN shu yo'l bilan: `Calc.tolovniTekshir` (summa qolgandan oshmaydi, vaqt hozirdan keyin emas va qarz vaqtidan oldin emas) → `tolovQoshilganQarz` → `Calc.qarzniYangilash` (`yopilgan`). Hammasi bir xil sana va vaqt (saqlash payti) va tanlangan hisob.
+- Hammasi **bitta IndexedDB tranzaksiyasida** (`Data.qarzlarniSaqlash`: ichida mavjud `qarzniYoz` — to'lovlarni birlashtirish, `updated_at`, sinxron navbati); biri yozilmasa hech biri yozilmaydi. Sinxron: tegilgan qarzlar navbatga tushadi va serverga avvalgidek (`qarz_tolovlari`) yuboriladi.
+- **§50:** BITTA tekshiruv, tanlangan hisobga, jami summa bo'yicha (oddiy qaytarishdagi `'tolov'` amali).
+- Hisob qoldig'i va hisobotga ta'siri oddiy qaytarishdagidek: hisobdan chiqadi, daromad/xarajat emas (qarz amali).
+- Xabar: "N ta qarzga to'lov yozildi (M tasi yopildi)". Keyin kishi sahifasiga qaytiladi: "Jami qolgan", "Muddati o'tgan", binafsha karta va ro'yxat yangi ma'lumot bilan qayta chiziladi; hamma qarz yopilsa ro'yxatga qaytadi (45.4).
+- **"Umumiy to'lov" izohi saqlanmaydi:** to'lov qatorida (`qarz.tolovlar`, serverda `qarz_tolovlari`) izoh maydoni yo'q, topshiriq esa yangi maydon qo'shishni taqiqlaydi. Shuning uchun to'lovlar oddiy to'lov kabi ko'rinadi.
+
+### 60.5. Sinov
+- `tests.html?faqat=umumiy to'lov` (6; to'liq `tests.html` 787 / 787, `manfiy: ilova kodi` va 59-band kod testi yangi chaqiruv/qatorlarga moslandi): navbat (sana, vaqt, bir kunda oldin kiritilgani), faqat shu kishining olingan ochiq qarzlari, qolgan summa, to'liq/qisman/tegilmaydi, ko'rsatkichlar, ortiqcha, 0/bo'sh/manfiy, saqlash (har qarzga bitta to'lov, yangi maydon yo'q, yopilgan, hisob qoldig'i), xatoda hech narsa yozilmaydi, kod va uslub. To'liq `tests.html` o'tdi.
+- `tools/umumiy-tolov-brauzer-sinovi.js`: haqiqiy ilova, uydirma ismlar, 360 px yorug'/qorong'i (40 tekshiruv): tugma joyi, berilgan kishida yo'qligi, binafsha karta, jonli ro'yxat va ranglar, ortiqcha, 0, saqlash va baza, hisob qoldig'i, sinxron navbati, sahifaning darhol yangilanishi, hammasi yopilganda ro'yxatga qaytish, §50 oynasi (yetmasa saqlanmaydi).
+- **Tekshirilmagan:** haqiqiy telefon, haqiqiy Supabase serveriga yuborish (navbatga tushishi tekshirildi).
+
+### 60.6. Qabul qilingan taxminlar
+- Tugma faqat olingan qarzlar kishisida (berilgan qarzlar uchun "umumiy qaytarildi" yo'q).
+- "Oyna" alohida ekran sifatida ochiladi (oddiy to'lov shakli kabi), pastdan chiquvchi oyna emas.
+- Hisob tanlovi qo'shildi: to'lovga hisob kerak (oddiy qaytarishdagidek).
+- To'lov sanasi va vaqti — saqlash payti (alohida tanlov yo'q).

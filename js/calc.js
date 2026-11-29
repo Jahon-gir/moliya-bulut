@@ -1061,6 +1061,28 @@
     var p = sanaQismlari(sana), b = sanaQismlari(bugunSana);
     return p.d + '-' + OY_NOMLARI[p.m - 1].toLowerCase() + (p.y === b.y ? '' : ' ' + p.y);
   }
+  // ---- Qarzlar: umumiy to'lov — eng eski qarzdan yopish (TZ-sinxronlash.md 60-band) ----
+  // Shu kishidan (kalit = odamKaliti) OLINGAN ochiq qarzlar navbati: olingan sana va vaqt bo'yicha, teng bo'lsa oldin kiritilgani
+  // (yaratilgan), keyin id. Summa navbat bilan taqsimlanadi; har qarzga uning QOLGAN summasidan ko'p tushmaydi.
+  // Natija: { qatorlar: [{ qarz, qolgan, tolov, keyin, holat: 'yopildi' | 'qisman' | 'tegilmaydi' }], summa, jamiQarz, yopiladi (soni),
+  //   qoladi (to'lovdan keyin jami qarz), ortiqcha, tayyor (Tasdiqlash ishlaydimi) }
+  function umumiyTolovRejasi(qarzlar, kalit, summaMatn) {
+    var navbat = (qarzlar || []).filter(function (q) { return q.yonalish === 'oldim' && qarzOchiqmi(q) && odamKaliti(q) === kalit; });
+    navbat.sort(function (a, b) {
+      return matnTaqqos(sanaVaqtKaliti(a.sana, a.vaqt), sanaVaqtKaliti(b.sana, b.vaqt)) || matnTaqqos(a.yaratilgan || '', b.yaratilgan || '') || matnTaqqos(String(a.id), String(b.id));
+    });
+    var t = summaTekshir(summaMatn), summa = t.xato ? 0 : t.summa, qoldiq = summa, jamiQarz = 0, yopiladi = 0;
+    var qatorlar = navbat.map(function (q) {
+      var ql = qarzQolgan(q), tolov = Math.min(ql, qoldiq);
+      qoldiq -= tolov; jamiQarz += ql;
+      var holat = tolov === 0 ? 'tegilmaydi' : tolov === ql ? 'yopildi' : 'qisman';
+      if (holat === 'yopildi') yopiladi++;
+      return { qarz: q, qolgan: ql, tolov: tolov, keyin: ql - tolov, holat: holat };
+    });
+    var ortiqcha = Math.max(0, summa - jamiQarz);
+    return { qatorlar: qatorlar, summa: summa, jamiQarz: jamiQarz, yopiladi: yopiladi, qoladi: Math.max(0, jamiQarz - summa), ortiqcha: ortiqcha,
+      tayyor: summa > 0 && ortiqcha === 0 && qatorlar.length > 0 };
+  }
   // Tanlov: avvalgi tanlov (sana yoki 'hammasi') hali bor bo'lsa o'sha, aks holda eng yaqin muddat (birinchi tugma), muddat yo'q bo'lsa 'hammasi'
   function muddatgachaTanlov(m, oldingi) {
     if (!m) return null;
@@ -2291,7 +2313,7 @@
     MANFIY_REJIMLAR: MANFIY_REJIMLAR, manfiyRejimlar: manfiyRejimlar, manfiyRejimi: manfiyRejimi, amalTasiri: amalTasiri, eskiniOlibTashla: eskiniOlibTashla, manfiyTekshir: manfiyTekshir,
     tolanganSumma: tolanganSumma, qarzQolgan: qarzQolgan, qarzYopilganmi: qarzYopilganmi, qarzMuddatiOtdimi: qarzMuddatiOtdimi,
     QARZ_KATEGORIYALAR: QARZ_KATEGORIYALAR, qarzKategoriyami: qarzKategoriyami, qarzKirdimi: qarzKirdimi, qarzYozuvlari: qarzYozuvlari, qarzniYangilash: qarzniYangilash, qarzniTekshir: qarzniTekshir, tolovniTekshir: tolovniTekshir, qarzlarJami: qarzlarJami,
-    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
+    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
     davrChegarasi: davrChegarasi, davrniSur: davrniSur, davrNomi: davrNomi, kunQosh: kunQosh,
     foizlar: foizlar, hisobot: hisobot, taqqoslash: taqqoslash, belgiliSum: belgiliSum, belgiliFoiz: belgiliFoiz,
     qadamlar: qadamlar, wizardBoshlash: wizardBoshlash, wizardKeyingi: wizardKeyingi, wizardOrqaga: wizardOrqaga,

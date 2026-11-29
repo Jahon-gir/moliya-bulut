@@ -4298,6 +4298,127 @@
     return bloklar;
   }
 
+  // Umumiy to'lov (60-band): bitta summa shu kishidan olingan ochiq qarzlarga eng eskisidan boshlab taqsimlanadi (Calc.umumiyTolovRejasi).
+  // Har tegilgan qarzga oddiy qaytarishdagidek BITTA to'lov (Calc.tolovniTekshir, tolovQoshilganQarz); hammasi bitta tranzaksiyada (Data.qarzlarniSaqlash).
+  function umumiyTolovEkrani(kalit) {
+    var boshRej = Calc.umumiyTolovRejasi(malumot.qarzlar, kalit, '');
+    if (!boshRej.qatorlar.length) { stek.pop(); return stek.length ? stek[stek.length - 1].yasash() : bolimlar.qarzlar(); }
+    var shaxs = boshRej.qatorlar[0].qarz.shaxs;
+    var bloklar = [orqagaTugmasi(), el('h1', 'Umumiy to\'lash')];
+    var forma = document.createElement('form');
+    forma.noValidate = true;
+    forma.className = 'umumiy-tolov';
+
+    var k = el('section', undefined, 'umumiy-karta');
+    var bel = el('label', shaxs + 'ga umumiy to\'lov', 'umumiy-sarlavha');
+    bel.setAttribute('for', 'ut-summa');
+    k.appendChild(bel);
+    var inp = document.createElement('input');
+    inp.id = 'ut-summa'; inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = '0';
+    inp.className = 'umumiy-summa';
+    inp.setAttribute('data-fokus', '1');
+    k.appendChild(inp);
+    k.appendChild(el('div', 'Eng birinchi olingan qarzdan boshlab yopiladi', 'umumiy-izoh'));
+    forma.appendChild(k);
+
+    var korsatkich = el('div', undefined, 'umumiy-korsatkich');
+    var yopiladiEl = el('div', undefined, 'umumiy-kichik'), qoladiEl = el('div', undefined, 'umumiy-kichik');
+    korsatkich.appendChild(yopiladiEl); korsatkich.appendChild(qoladiEl);
+    forma.appendChild(korsatkich);
+    var ortiqchaEl = el('div', undefined, 'xato-matn umumiy-ortiqcha');
+    ortiqchaEl.setAttribute('role', 'alert');
+    forma.appendChild(ortiqchaEl);
+
+    var hMaydon = el('div', undefined, 'maydon');
+    var hBelgi = el('label', 'Pul qaysi hisobdan chiqdi');
+    hBelgi.setAttribute('for', 'ut-hisob');
+    var birinchi = boshRej.qatorlar[0].qarz, bh = hisobOl(birinchi.hisob_id);
+    var hisob = hisobTanloviQarz('ut-hisob', bh && !bh.arxivlangan ? bh.id : (faolHisoblar()[0] || {}).id);
+    var hisobXato = el('div', undefined, 'xato-matn');
+    hMaydon.appendChild(hBelgi); hMaydon.appendChild(hisob); hMaydon.appendChild(hisobXato);
+    forma.appendChild(hMaydon);
+
+    var royxat = karta();
+    royxat.classList.add('umumiy-royxat');
+    royxat.appendChild(el('h2', 'Qarzlar (eng eskisi tepada)'));
+    var qatorQuti = el('div');
+    royxat.appendChild(qatorQuti);
+    forma.appendChild(royxat);
+
+    var tasdiq = el('button', 'Tasdiqlash', 'asosiy-tugma');
+    tasdiq.type = 'submit';
+    tasdiq.id = 'ut-tasdiq';
+    forma.appendChild(tasdiq);
+
+    var rej = boshRej;
+    function yangila() {
+      rej = Calc.umumiyTolovRejasi(malumot.qarzlar, kalit, inp.value);
+      yopiladiEl.textContent = 'Yopiladi: ' + rej.yopiladi + ' ta qarz';
+      qoladiEl.textContent = 'Qarz qoladi: ' + Calc.sumFormat(rej.qoladi);
+      ortiqchaEl.textContent = rej.ortiqcha > 0 ? 'Ortiqcha ' + Calc.sumFormat(rej.ortiqcha) + ' — summani kamaytiring' : '';
+      inp.classList.toggle('xatoli', rej.ortiqcha > 0);
+      tasdiq.disabled = !rej.tayyor;
+      qatorQuti.textContent = '';
+      rej.qatorlar.forEach(function (x) {
+        var r = el('div', undefined, 'umumiy-qator ' + x.holat);
+        r.setAttribute('data-holat', x.holat);
+        r.setAttribute('data-id', x.qarz.id);
+        var chap = el('div', undefined, 'umumiy-qator-chap');
+        chap.appendChild(el('div', Calc.sanaKorsat(x.qarz.sana), 'umumiy-qator-sana'));
+        chap.appendChild(el('div', 'Qolgan: ' + Calc.sumFormat(x.qolgan), 'xira odam-kichik'));
+        r.appendChild(chap);
+        if (x.holat === 'yopildi') r.appendChild(el('span', 'Yopildi', 'umumiy-holat'));
+        else if (x.holat === 'qisman') r.appendChild(el('span', Calc.sumFormat(x.keyin) + ' qoldi', 'umumiy-holat'));
+        qatorQuti.appendChild(r);
+      });
+    }
+    inp.addEventListener('input', function () {
+      var poz = inp.selectionStart, raqamgacha = inp.value.slice(0, poz).replace(/\D/g, '').length;
+      inp.value = Calc.raqamFormat(inp.value);
+      var yangiPoz = 0, sanoq = 0;
+      while (yangiPoz < inp.value.length && sanoq < raqamgacha) { if (/\d/.test(inp.value.charAt(yangiPoz))) sanoq++; yangiPoz++; }
+      try { inp.setSelectionRange(yangiPoz, yangiPoz); } catch (e) { /* ahamiyatsiz */ }
+      yangila();
+    });
+    hisob.addEventListener('change', function () { hisobXato.textContent = ''; });
+    yangila();
+
+    forma.addEventListener('submit', function (e) {
+      e.preventDefault();
+      rej = Calc.umumiyTolovRejasi(malumot.qarzlar, kalit, inp.value);
+      if (!rej.tayyor) { yangila(); inp.focus(); return; }
+      var hozir = Calc.hozir(), yangilar = [], xato = null;
+      rej.qatorlar.forEach(function (x) {
+        if (xato || !x.tolov) return;
+        var r = Calc.tolovniTekshir(x.qarz, { summa: String(x.tolov), hisob: hisob.value, sana: hozir.sana, vaqt: hozir.vaqt }, hozir);
+        if (r.xato) { xato = r; return; }
+        yangilar.push(Calc.qarzniYangilash(tolovQoshilganQarz(x.qarz, r.tolov)));
+      });
+      if (xato) {
+        if (xato.maydon === 'hisob') { hisobXato.textContent = xato.xato; hisob.focus(); } else ortiqchaEl.textContent = xato.xato;
+        return;
+      }
+      tasdiq.disabled = true;
+      // Hisobda pul yetmasa (TZ 50): bitta tekshiruv, jami chiqim bo'yicha (oddiy qaytarishdagidek 'tolov' amali)
+      manfiyTekshiruvi({ tur: 'tolov', yonalish: 'oldim', hisob_id: hisob.value, summa: rej.summa }, null).then(function (m) {
+        if (m !== 'saqla') { tasdiq.disabled = false; if (m === 'hisob') hisob.focus(); return; }
+        return Data.qarzlarniSaqlash(yangilar).then(function (saqlangan) {
+          var idlar = {};
+          saqlangan.forEach(function (q) { idlar[q.id] = Calc.jonliQarz(q); });   // o'chirilgan to'lovlar ko'rinmaydi (yuklashdagidek)
+          malumot.qarzlar = malumot.qarzlar.map(function (q) { return idlar[q.id] || q; });
+          var yopildi = saqlangan.filter(function (q) { return Calc.qarzYopilganmi(q); }).length;
+          qisqaXabar(saqlangan.length + ' ta qarzga to\'lov yozildi' + (yopildi ? ' (' + yopildi + ' tasi yopildi)' : ''));
+          orqaga();
+        });
+      }).catch(function (x) {
+        tasdiq.disabled = false;
+        ortiqchaEl.textContent = 'Saqlab bo\'lmadi: ' + x;
+      });
+    });
+    bloklar.push(forma);
+    return bloklar;
+  }
+
   // Odam ekrani (45-band): shu odamning 2+ ochiq qarzi bo'lganda. Ochiq qarz qolmasa ro'yxatga qaytadi.
   function odamEkrani(kalit) {
     var bugun = Calc.bugun(), tartib = qarzTartibiOl(), o = Calc.odamKorinishi(malumot.qarzlar, kalit, bugun, tartib);
@@ -4319,6 +4440,11 @@
     bloklar.push(jami);
     var muddatK = odamMuddatKartasi(kalit);   // 59-band: "Jami qolgan" kartasi ostida, ro'yxatdan oldin (faqat olingan qarzlarda)
     if (muddatK) bloklar.push(muddatK);
+    if (!berdim) {   // 60-band: "Umumiy to'lash" — binafsha karta ostida; olingan ochiq qarz bo'lsa (bu sahifa faqat ochiq qarzlar bilan ochiladi)
+      var umumiy = tugma('Umumiy to\'lash', 'ikkinchi-tugma umumiy-tolash-tugma', function () { ochish(function () { return umumiyTolovEkrani(kalit); }, true); });
+      umumiy.id = 'umumiy-tolash';
+      bloklar.push(umumiy);
+    }
 
     var yangi = tugma('Yangi qarz', 'asosiy-tugma', function () { ochish(function () { return qarzShakli(null, null, o.yonalish, o.shaxs); }, true); });
     yangi.id = 'odam-yangi-qarz';

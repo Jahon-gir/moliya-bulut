@@ -224,6 +224,21 @@
     navbatgaYoz(tx, 'qarzlar', q.id, hozir);
     return q;
   }
+  // Bir nechta qarzni BITTA tranzaksiyada saqlaydi (umumiy to'lov, 60-band): har biri oddiy qarz saqlash kabi (qarzniYoz: to'lovlar qarz ichida,
+  // birlashtirish, updated_at, sinxron navbati). Biri yozilmasa hech biri yozilmaydi. Natija: saqlangan qarzlar (berilgan tartibda).
+  function qarzlarniSaqlash(qarzlar) {
+    return new Promise(function (resolve, reject) {
+      var natija = [];
+      var tx = db.transaction(['qarzlar', 'sozlamalar'], 'readwrite');
+      tx.oncomplete = function () { resolve(natija); ozgarishXabari(); };
+      tx.onerror = function () { reject(tx.error); };
+      tx.onabort = function () { reject(tx.error || new Error('Bekor qilindi')); };
+      var s = tx.objectStore('qarzlar'), hozir = new Date().toISOString();
+      qarzlar.forEach(function (z, i) {
+        s.get(z.id).onsuccess = function (e) { natija[i] = qarzniYoz(tx, z, e.target.result, hozir); };
+      });
+    });
+  }
   // qarz — to'liq qarz obyekti (bo'lmasa id beriladi); kom — null (komissiya yo'q: mavjud komissiya mantiqiy o'chadi) yoki { summa, izoh }.
   // Komissiya qarzning sana, vaqt va hisobi bilan yoziladi. Natija: { qarz, komissiya|null, kategoriya|null (yangi yaratilgan) }
   function qarzniKomissiyaBilanSaqlash(qarz, kom) {
@@ -912,7 +927,7 @@
     SXEMA_VERSIYASI: SXEMA_VERSIYASI, sxemaniYangilash: sxemaniYangilash,
     yangiId: yangiId, boshlash: boshlash, yopish: yopish,
     hammasi: hammasi, olish: olish, saqlash: saqlash, ochirish: ochirish,
-    otkazmaniSaqlash: otkazmaniSaqlash, ochirilganniQaytarish: ochirilganniQaytarish, qarzniKomissiyaBilanSaqlash: qarzniKomissiyaBilanSaqlash, qarzniKomissiyasiBilanOchirish: qarzniKomissiyasiBilanOchirish, qarzniKomissiyasiBilanQaytarish: qarzniKomissiyasiBilanQaytarish, kategoriyalarniBirlashtirish: kategoriyalarniBirlashtirish, yozuvniKomissiyasiBilanOchirish: yozuvniKomissiyasiBilanOchirish, yozuvlarniQaytarish: yozuvlarniQaytarish,
+    otkazmaniSaqlash: otkazmaniSaqlash, ochirilganniQaytarish: ochirilganniQaytarish, qarzniKomissiyaBilanSaqlash: qarzniKomissiyaBilanSaqlash, qarzlarniSaqlash: qarzlarniSaqlash, qarzniKomissiyasiBilanOchirish: qarzniKomissiyasiBilanOchirish, qarzniKomissiyasiBilanQaytarish: qarzniKomissiyasiBilanQaytarish, kategoriyalarniBirlashtirish: kategoriyalarniBirlashtirish, yozuvniKomissiyasiBilanOchirish: yozuvniKomissiyasiBilanOchirish, yozuvlarniQaytarish: yozuvlarniQaytarish,
     ozgarishKuzat: ozgarishKuzat, navbatniOl: navbatniOl, navbatgaQoshish: navbatgaQoshish, qatorlarniOqish: qatorlarniOqish, navbatdanOlish: navbatdanOlish, navbatdanTashlash: navbatdanTashlash,
     tortilganlarniYozish: tortilganlarniYozish, hammasiniNavbatga: hammasiniNavbatga, tayyorKategoriyalar: tayyorKategoriyalar, SINXRON_KALITI: SINXRON_KALITI, NAVBAT_KALITI: NAVBAT_KALITI,
     hammasiniOqish: hammasiniOqish, almashtirish: almashtirish, bazaniOchirish: bazaniOchirish, haqiqiyOchirish: haqiqiyOchirish, PIN_KALITI: PIN_KALITI, ICHKI_NUSXA_KALITI: ICHKI_NUSXA_KALITI,

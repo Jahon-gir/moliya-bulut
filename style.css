@@ -893,6 +893,18 @@ button.izoh-bir.ochiq[data-toli-izoh] { white-space: pre-line; }
 .qarz-tanlov-tugma[aria-pressed="true"] .qt-nom { color: var(--matn); }
 .odam-qator + .odam-qator, .odam-qarz + .odam-qarz { border-top: 1px solid var(--chiziq); }
 /* Qarzlar ekrani (45-band): jami kartasi, chiplar, odam qatori, odam ekrani */
+/* Qarzlar: "Muddatgacha jami" kartasi (58-band). Binafsha fon, oq matn: yorug' va qorong'i rejimda bir xil (kontrast ~6.9:1) */
+.muddat-karta { margin: 12px 0; padding: 8px 16px 16px; color: #fff; background: #534AB7; border-radius: 16px; overflow: hidden; }
+.muddat-tugmalar { display: flex; gap: 0; margin: 0 -16px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.muddat-tugmalar::-webkit-scrollbar { display: none; }
+.muddat-tugma { flex: 0 0 auto; min-height: 44px; padding: 4px 4px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.muddat-tugma-ich { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #fff; background: rgba(255, 255, 255, 0.2); border-radius: 16px; }
+.muddat-tugma[aria-pressed="true"] .muddat-tugma-ich { color: #534AB7; background: #fff; }
+.muddat-tugma:focus-visible { outline: none; }
+.muddat-tugma:focus-visible .muddat-tugma-ich { outline: 2px solid #fff; outline-offset: 2px; }
+.muddat-pastki { margin-top: 8px; }
+.muddat-sarlavha { font-size: 13px; color: rgba(255, 255, 255, 0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muddat-summa { display: block; margin-top: 2px; font-size: 28px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; color: #fff; }
 .qarz-jami { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 0; margin: 12px 0; }
 .qj-ustun { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 12px; }
 .qj-ustun + .qj-ustun { border-left: 1px solid var(--chiziq); }

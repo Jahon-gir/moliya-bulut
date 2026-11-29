@@ -1996,3 +1996,38 @@ Server va sxema o'zgarmaydi (SQL va qayta joylash kerak emas). 57.4 dagi saqlash
 - Saqlashda eslab qolinadigan hisob: formada oynadan oxirgi tanlangani, aks holda oxirgi BERDI odamniki.
 - "Hammasi shu hisobga" belgisi forma ochiq turganda eslab turiladi, saqlanmaydi.
 - "tushdi" nomining rangi — ilova accent rangi (`--asosiy`).
+
+## 58. Qarzlar: muddatgacha jami kartasi (0.60.0)
+
+Qarzlar sahifasining eng tepasida (sarlavhadan keyin, "Berilgan/Olingan" kartalari va ro'yxatdan oldin) binafsha karta: tanlangan sanagacha qancha qarzni qaytarishim kerakligi. Server, sxema va boshqa sahifalar o'zgarmaydi (SQL va qayta joylash kerak emas). Tab (Berilgan/Olingan), chiplar va filtr kartaga ta'sir qilmaydi.
+
+### 58.1. Qaysi qarzlar (sof funksiya `Calc.muddatgachaJami`)
+- Faqat men OLGAN qarzlar (`yonalish = 'oldim'`), o'chirilmagan va hali to'liq qaytarilmagan (45-banddagi "ochiq" qarz).
+- **Qisman qaytarish:** qarzning to'liq summasi emas, QOLGAN summasi olinadi (summa − o'chirilmagan to'lovlar; 42-banddagi komissiyali qarzda — qaytariladigan jami asosida).
+- Olingan ochiq qarz bo'lmasa karta umuman chiqmaydi (berilgan qarzlar bo'lsa ham).
+
+### 58.2. Tugmalar va yig'ma hisob
+- Shu qarzlardagi HAR XIL qaytarish muddatlaridan bittadan tugma; eng erta sanadan boshlab tartiblanadi (muddati o'tganlar boshida), oxirida "Hammasi".
+- **Yig'ma:** sana tugmasi muddati shu kungacha (shu kun ham kiradi) bo'lgan HAMMA qarzlarning qolgan summasini qo'shadi; muddati o'tib ketganlar ham kiradi. Masalan "5-dek" = muddati ≤ 5-dekabr bo'lgan hamma qarzlar.
+- **Muddatsiz qarzlar** faqat "Hammasi" ichida ("Hammasi" = barcha ochiq olingan qarzlar).
+- Tanlov (`Calc.muddatgachaTanlov`): sahifa ochilganda (boshqa bo'limdan Qarzlarga o'tilganda) eng yaqin muddat = birinchi tugma tanlanadi; muddatli qarz yo'q bo'lsa "Hammasi". Qarz qo'shilsa/qaytarilsa/o'chirilsa yoki sinxron yangilasa, tanlangan sana hali bor bo'lsa saqlanadi, yo'qolsa birinchi tugmaga qaytadi. Tanlov faqat xotirada (localStorage'ga yozilmaydi).
+
+### 58.3. Ko'rinish
+- Karta: fon `#534AB7`, matn oq, burchaklar 16 px; yorug' va qorong'i rejimda bir xil (oq matn kontrasti ≈ 6.9:1).
+- Tepada gorizontal suriladigan dumaloq tugmachalar ("5-dek"; boshqa yilda "15-yan 2027"): tanlangani oq fonda binafsha matn, qolganlari yarim shaffof oq fonda (`rgba(255,255,255,.2)`) oq matn. Ko'rinishi 32 px, bosish maydoni ≥ 44 px; `aria-label` to'liq sana ("5-dekabrgacha"), `aria-pressed`. Tugma bosilganda faqat karta ichi yangilanadi (surilgan joy saqlanadi).
+- Pastida: "5-dekabrgacha · 6 ta qarz" ("Hammasi" tanlansa "Hammasi · 6 ta qarz"; boshqa yilda "15-yanvar 2027-yilgacha") va katta raqam (28 px, qalin) ilovadagi `Calc.sumFormat` bilan ("2 400 000 so'm"); sig'masa 21.1 qoidasi bilan kichrayadi.
+
+### 58.4. Yangilanish
+Qarz qo'shilsa, to'lov qo'shilsa/bekor qilinsa, qarz o'chirilsa yoki sinxron serverdan ma'lumot tortsa — Qarzlar sahifasi mavjud yo'l bilan qayta chiziladi, karta ham darhol yangilanadi (alohida kod kerak bo'lmadi).
+
+### 58.5. Sinov
+- `tests.html?faqat=muddatgacha` (5 ta): faqat olingan ochiq qarzlar, qolgan summa, o'chirilgan qarz/to'lov kirmaydi, yig'ma (o'tganlar ham, bir kunda ikki qarz), muddatsizlar faqat "Hammasi" da, null holati, tanlov qoidasi, matnlar (boshqa yil bilan), kod va uslub. `?faqat=qarz ekrani` (10) o'tdi.
+- `tools/qarz-muddat-brauzer-sinovi.js`: haqiqiy ilova, uydirma ismlar, 360 px yorug'/qorong'i (32 tekshiruv): joyi, karta yo'q holati, boshlang'ich tanlov, yig'ma summalar, ranglar, 44 px, gorizontal surilish (sahifa surilmaydi), formadan qo'shish, qisman qaytarish, o'chirish, sinxron "tortildi" yo'li, bo'limga qaytganda eng yaqin muddat, oxirgi qarz ketganda karta yo'qolishi.
+- **Tekshirilmagan:** haqiqiy telefon, haqiqiy Supabase sinxroni (sinov ilovaning sinxron yangilash yo'lini chaqiradi, server emas).
+
+### 58.6. Qabul qilingan taxminlar
+- "Eng yaqin muddat" = tartibdagi birinchi tugma (eng erta sana, muddati o'tgan bo'lsa ham).
+- Karta tepasida alohida sarlavha yo'q (topshiriqda yo'q edi).
+- "Hammasi" tanlanganda pastki yozuv "Hammasi · N ta qarz".
+- Raqam balansni yashirish (`••••`) sozlamasiga bog'lanmagan: Qarzlar sahifasidagi boshqa summalar kabi doim ko'rinadi.
+- Qarzlar bo'limida turib pastki "Qarzlar" tugmasi qayta bosilsa tanlov saqlanadi (faqat boshqa bo'limdan kirganda tozalanadi).

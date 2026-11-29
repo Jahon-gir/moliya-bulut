@@ -798,6 +798,13 @@
     return ozgardi ? yangi : q;
   }
 
+  // Tuzatish (61-band): to'lovlari bo'yicha to'liq yopilgan (qolgan 0), lekin saqlangan `yopilgan` belgisi true bo'lmagan qarzlar.
+  // Natija: tuzatilgan nusxalar (Calc.qarzniYangilash — oddiy qaytarishdagi AYNAN shu usul). O'chirilgan qarzlarga tegilmaydi; qayta chaqirilsa bo'sh ro'yxat.
+  function yopilganBelgisiTuzatish(qarzlar) {
+    return (qarzlar || []).filter(function (q) { return q && q.deleted !== true && q.yopilgan !== true && qarzYopilganmi(q); })
+      .map(function (q) { return qarzniYangilash(q); });
+  }
+
   function sanaVaqtKaliti(sana, vaqt) { return sana + ' ' + (vaqt || '00:00'); }
 
   // Qarz shaklini tekshiradi. h: { yonalish, shaxs, summa (matn), hisob, sana, vaqt, muddat, izoh }.
@@ -2313,7 +2320,7 @@
     MANFIY_REJIMLAR: MANFIY_REJIMLAR, manfiyRejimlar: manfiyRejimlar, manfiyRejimi: manfiyRejimi, amalTasiri: amalTasiri, eskiniOlibTashla: eskiniOlibTashla, manfiyTekshir: manfiyTekshir,
     tolanganSumma: tolanganSumma, qarzQolgan: qarzQolgan, qarzYopilganmi: qarzYopilganmi, qarzMuddatiOtdimi: qarzMuddatiOtdimi,
     QARZ_KATEGORIYALAR: QARZ_KATEGORIYALAR, qarzKategoriyami: qarzKategoriyami, qarzKirdimi: qarzKirdimi, qarzYozuvlari: qarzYozuvlari, qarzniYangilash: qarzniYangilash, qarzniTekshir: qarzniTekshir, tolovniTekshir: tolovniTekshir, qarzlarJami: qarzlarJami,
-    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
+    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, yopilganBelgisiTuzatish: yopilganBelgisiTuzatish, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
     davrChegarasi: davrChegarasi, davrniSur: davrniSur, davrNomi: davrNomi, kunQosh: kunQosh,
     foizlar: foizlar, hisobot: hisobot, taqqoslash: taqqoslash, belgiliSum: belgiliSum, belgiliFoiz: belgiliFoiz,
     qadamlar: qadamlar, wizardBoshlash: wizardBoshlash, wizardKeyingi: wizardKeyingi, wizardOrqaga: wizardOrqaga,

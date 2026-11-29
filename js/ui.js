@@ -5562,6 +5562,19 @@
     });
   }
 
+  // Tuzatish (61-band): ilova ochilganda qolgan summasi 0, lekin `yopilgan` belgisi qo'yilmagan qarzlar bir marta belgilanadi
+  // (bitta tranzaksiya, sinxron navbatiga tushadi: serverdagi qator ham yangilanadi). Tuzatiladigan qarz bo'lmasa hech narsa yozilmaydi.
+  function yopilganBelgisiniTuzat() {
+    var tuzat = Calc.yopilganBelgisiTuzatish(malumot.qarzlar);
+    if (!tuzat.length) return Promise.resolve(0);
+    return Data.qarzlarniSaqlash(tuzat).then(function (saqlangan) {
+      var idlar = {};
+      saqlangan.forEach(function (q) { idlar[q.id] = Calc.jonliQarz(q); });
+      malumot.qarzlar = malumot.qarzlar.map(function (q) { return idlar[q.id] || q; });
+      return saqlangan.length;
+    }, function () { return 0; });   // tuzatib bo'lmasa ilova ochilishi to'xtamaydi (keyingi ochilishda yana urinadi)
+  }
+
   // Bir martalik boshlang'ich ikon va rang (TZ 22.3): yangi (Tabler) to'plamdan ikon tanlanmagan, ya'ni eski kalitli kategoriyalarga nomga qarab beriladi.
   // Foydalanuvchi keyin ikon tanlasa, kategoriyada yangi kalit bo'ladi va qayta ustiga yozilmaydi (alohida belgi kerak emas). Boshqa qurilmada ham bir xil natija
   // (nom va hash bo'yicha barqaror), shuning uchun sinxronda to'qnashuv qo'shimcha o'zgarish keltirmaydi. Natija: o'zgargan kategoriyalar soni.
@@ -5602,7 +5615,7 @@
   });
   Sinxron.tortildiKuzat(function () { yuklash().then(ikonlarniBoshlash).then(function () { yangilash(); }); });
 
-  Data.boshlash().then(Pin.boshlash).then(yuklash).then(ikonlarniBoshlash).then(function () { Sinxron.boshlash(); }).then(function () {
+  Data.boshlash().then(Pin.boshlash).then(yuklash).then(ikonlarniBoshlash).then(yopilganBelgisiniTuzat).then(function () { Sinxron.boshlash(); }).then(function () {
     var oxirgi = 'bosh';
     try { oxirgi = sessionStorage.getItem('bolim') || 'bosh'; } catch (e) { /* ahamiyatsiz */ }
     korsat(oxirgi);

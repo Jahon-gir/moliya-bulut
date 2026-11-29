@@ -102,7 +102,7 @@ async function senariy(brauzer, tema) {
   await p.click('#ut-tasdiq'); await p.waitForSelector('.odam-ekran-bosh');
   const baza = await p.evaluate(async () => (await Data.hammasi('qarzlar')).filter((q) => q.shaxs === 'Tez Karta' && !q.deleted).sort((a, b) => (a.sana + a.yaratilgan < b.sana + b.yaratilgan ? -1 : 1))
     .map((q) => [q.summa, q.tolovlar.filter((t) => !t.deleted).map((t) => t.summa), q.yopilgan]));
-  teng(baza, [[900000, [900000], false],   // sinov uchun qo'lda yozilgan yopiq qarz (umumiy to'lov unga tegmaydi)
+  teng(baza, [[900000, [900000], true],   // sinov uchun yopilgan=false bilan yozilgan yopiq qarz: ilova ochilganda tuzatildi (61-band)
     [1000000, [400000, 600000], true], [500000, [500000], true], [200000, [], false], [300000, [], false]], 'bazada: har tegilgan qarzga bitta to\'lov, yopilgan belgisi');
   const t = await p.evaluate(async () => { const q = (await Data.hammasi('qarzlar')).filter((x) => x.shaxs === 'Tez Karta' && x.summa === 500000)[0].tolovlar[0]; const h = (await Data.hammasi('hisoblar')).find((x) => x.nom === 'Karta A'); return [Object.keys(t2(q)).sort(), q.hisob_id === h.id]; function t2(x) { const y = Object.assign({}, x); return y; } });
   teng(t[0].filter((k) => ['id', 'summa', 'hisob_id', 'sana', 'vaqt', 'updated_at', 'deleted', 'yaratilgan'].indexOf(k) === -1), [], 'to\'lovda yangi maydon yo\'q');
@@ -114,6 +114,30 @@ async function senariy(brauzer, tema) {
     [...document.querySelectorAll('#odam-muddat-karta .muddat-tugma')].map((b) => b.textContent).length]), ['500 000 so\'m', '0', 2, 2], 'Jami qolgan, Muddati o\'tgan (yopildi), ro\'yxat, binafsha karta (bitta sana + Jami)');
   teng(await p.evaluate(() => document.querySelector('#odam-muddat-karta .muddat-summa').textContent), '200 000 so\'m', 'binafsha karta yangilandi');
   await rasm('3-keyin');
+  // ---- 5) Arxiv (61-band): umumiy to'lov bilan to'liq yopilganlar arxivda, qisman yopilgan faol ----
+  await p.click('.orqaga-tugma'); await p.waitForSelector('.qarz-tanlov');
+  const arxiv = async () => { await p.click('.arxiv-tugma'); await p.waitForSelector('#ekran h1'); const r = await p.evaluate(() => [...document.querySelectorAll('.qarz-qator')].map((x) => x.querySelector('.yozuv-summa').textContent)); await p.click('.orqaga-tugma'); await p.waitForSelector('.qarz-tanlov'); return r; };
+  teng((await arxiv()).sort(), ['1 000 000 so\'m', '500 000 so\'m', '900 000 so\'m'], 'arxivda: umumiy to\'lov bilan yopilgan 2 ta + avvalgi yopilgan');
+  // Qayta ochilsa ham (sinxron yangilashidan keyin ham) arxivda
+  await p.evaluate(() => window.__tortildi(1)); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForFunction(() => document.querySelector('#ekran h1')); await qarzlarga();
+  teng((await arxiv()).length, 3, 'qayta ochilgandan keyin ham arxivda');
+  teng(await p.evaluate(async () => (await Data.hammasi('qarzlar')).filter((q) => q.shaxs === 'Tez Karta' && !q.deleted).map((q) => [q.summa, q.yopilgan]).sort((a, b) => a[0] - b[0])),
+    [[200000, false], [300000, false], [500000, true], [900000, true], [1000000, true]], 'bazada yopilgan belgisi: yopilganlar true, qolganlar false');
+  // ---- 6) Eski xato ma'lumotini tuzatish: qolgan 0, yopilgan=false (ilova ochilganda bir marta) ----
+  await qarzYoz('oldim', 'Eski Odam', 250000, -12, null, 250000);   // to'liq to'langan, lekin yopilgan=false
+  await qarzYoz('oldim', 'Eski Odam', 100000, -11, null, 40000);    // qisman: faol qoladi
+  teng(await p.evaluate(async () => (await Data.hammasi('qarzlar')).filter((q) => q.shaxs === 'Eski Odam').map((q) => q.yopilgan).sort()), [false, false], 'oldin: ikkalasi yopilmagan');
+  await p.reload(); await p.waitForFunction(() => document.querySelector('#ekran h1')); await p.waitForTimeout(300);
+  const eski = () => p.evaluate(async () => (await Data.hammasi('qarzlar')).filter((q) => q.shaxs === 'Eski Odam').sort((a, b) => b.summa - a.summa).map((q) => [q.summa, q.yopilgan, q.tolovlar.length, q.updated_at]));
+  const e1 = await eski();
+  teng(e1.map((x) => x.slice(0, 3)), [[250000, true, 1], [100000, false, 1]], 'ochilganda: to\'liq to\'langani belgilandi, qismaniga tegilmadi');
+  await p.reload(); await p.waitForFunction(() => document.querySelector('#ekran h1')); await p.waitForTimeout(300);
+  teng((await eski()).map((x) => x[3]), e1.map((x) => x[3]), 'ikkinchi ochilishda hech narsa qayta yozilmadi (bir marta)');
+  teng(await p.evaluate(async () => { const n = await Data.navbatniOl(), q = (await Data.hammasi('qarzlar')).filter((x) => x.shaxs === 'Eski Odam' && x.summa === 250000)[0]; return q.id in ((n.qatorlar || {}).qarzlar || {}) && n.qatorlar.qarzlar[q.id] === q.updated_at; }), true, 'tuzatilgan qarz sinxron navbatiga tuzatish vaqti bilan tushdi');
+  await qarzlarga();
+  teng((await arxiv()).includes('250 000 so\'m'), true, 'tuzatilgan qarz arxivda');
+  await kishiga('Tez Karta');
   // Hammasi yopilsa: kishi sahifasi ro'yxatga qaytadi (45.4)
   await p.click('#umumiy-tolash'); await p.waitForSelector('#ut-summa');
   await yoz('500000'); await p.click('#ut-tasdiq'); await p.waitForSelector('.qarz-tanlov');

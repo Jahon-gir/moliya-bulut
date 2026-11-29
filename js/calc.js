@@ -1023,6 +1023,42 @@
     return r;
   }
 
+  // ---- Qarzlar: muddatgacha jami kartasi (TZ-sinxronlash.md 58-band) ----
+  // Faqat OLINGAN (yonalish 'oldim'), ochiq (o'chirilmagan, to'liq qaytarilmagan) qarzlar; summa = qolgan summa (qisman qaytarishdan keyin).
+  // tugmalar: har xil muddatlar, eng erta sanadan boshlab; har biri YIG'MA: muddati shu kungacha (shu kun ham) bo'lgan hamma qarzlar
+  // (muddati o'tganlar ham). hammasi: barcha ochiq olingan qarzlar (muddatsizlar faqat shu yerda). Olingan ochiq qarz bo'lmasa null.
+  function muddatgachaJami(qarzlar) {
+    var ochiq = (qarzlar || []).filter(function (q) { return q.yonalish === 'oldim' && qarzOchiqmi(q); });
+    if (!ochiq.length) return null;
+    var hammasi = { summa: 0, soni: 0 }, kunlar = {};
+    ochiq.forEach(function (q) {
+      var ql = qarzQolgan(q);
+      hammasi.summa += ql; hammasi.soni++;
+      if (q.muddat) { var k = kunlar[q.muddat] || (kunlar[q.muddat] = { summa: 0, soni: 0 }); k.summa += ql; k.soni++; }
+    });
+    var summa = 0, soni = 0;
+    var tugmalar = Object.keys(kunlar).sort(matnTaqqos).map(function (sana) {
+      summa += kunlar[sana].summa; soni += kunlar[sana].soni;
+      return { sana: sana, summa: summa, soni: soni };
+    });
+    return { tugmalar: tugmalar, hammasi: hammasi };
+  }
+  // Tanlov: avvalgi tanlov (sana yoki 'hammasi') hali bor bo'lsa o'sha, aks holda eng yaqin muddat (birinchi tugma), muddat yo'q bo'lsa 'hammasi'
+  function muddatgachaTanlov(m, oldingi) {
+    if (!m) return null;
+    if (oldingi === 'hammasi' || m.tugmalar.some(function (t) { return t.sana === oldingi; })) return oldingi;
+    return m.tugmalar.length ? m.tugmalar[0].sana : 'hammasi';
+  }
+  // Tugma matni "5-dek", sarlavha "5-dekabrgacha"; boshqa yilda yil qo'shiladi: "5-dek 2027", "5-dekabr 2027-yilgacha"
+  function muddatTugmaNomi(sana, bugunSana) {
+    var p = sanaQismlari(sana), b = sanaQismlari(bugunSana);
+    return p.d + '-' + OY_QISQA[p.m - 1].toLowerCase() + (p.y === b.y ? '' : ' ' + p.y);
+  }
+  function muddatSarlavhasi(sana, bugunSana) {
+    var p = sanaQismlari(sana), b = sanaQismlari(bugunSana);
+    return p.d + '-' + OY_NOMLARI[p.m - 1].toLowerCase() + (p.y === b.y ? 'gacha' : ' ' + p.y + '-yilgacha');
+  }
+
   // Hisobga bog'langan ochiq qarzlar (hisobni arxivlashdan oldin ogohlantirish uchun): shu hisobdan berilgan/olingan
   // yoki shu hisobga to'lov qilingan, hali yopilmagan qarzlar
   function hisobgaBogliqQarzlar(qarzlar, hisobId) {
@@ -2237,7 +2273,7 @@
     MANFIY_REJIMLAR: MANFIY_REJIMLAR, manfiyRejimlar: manfiyRejimlar, manfiyRejimi: manfiyRejimi, amalTasiri: amalTasiri, eskiniOlibTashla: eskiniOlibTashla, manfiyTekshir: manfiyTekshir,
     tolanganSumma: tolanganSumma, qarzQolgan: qarzQolgan, qarzYopilganmi: qarzYopilganmi, qarzMuddatiOtdimi: qarzMuddatiOtdimi,
     QARZ_KATEGORIYALAR: QARZ_KATEGORIYALAR, qarzKategoriyami: qarzKategoriyami, qarzKirdimi: qarzKirdimi, qarzYozuvlari: qarzYozuvlari, qarzniYangilash: qarzniYangilash, qarzniTekshir: qarzniTekshir, tolovniTekshir: tolovniTekshir, qarzlarJami: qarzlarJami,
-    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar,
+    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
     davrChegarasi: davrChegarasi, davrniSur: davrniSur, davrNomi: davrNomi, kunQosh: kunQosh,
     foizlar: foizlar, hisobot: hisobot, taqqoslash: taqqoslash, belgiliSum: belgiliSum, belgiliFoiz: belgiliFoiz,
     qadamlar: qadamlar, wizardBoshlash: wizardBoshlash, wizardKeyingi: wizardKeyingi, wizardOrqaga: wizardOrqaga,

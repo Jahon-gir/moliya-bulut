@@ -4086,6 +4086,7 @@
 
   // Qarzlar ekrani holati (45-band): xotirada, localStorage'ga yozilmaydi. tur — Berilgan/Olingan; tab almashsa filtr va qidiruv tiklanadi.
   var qarzHolati = { tur: 'berdim', filtr: 'hammasi', qidiruv: '', qidiruvOchiq: false };
+  var muddatTanlov = null;   // "Muddatgacha jami" kartasida tanlangan tugma (sana yoki 'hammasi'); faqat xotirada, Qarzlar bo'limiga kirilganda tozalanadi (58-band)
 
   // Odam avatari: ism bosh harfi, rangi ismdan barqaror (Calc.odamRangi), oq harf
   function odamAvatari(shaxs, olcham) {
@@ -4188,9 +4189,46 @@
     return qator;
   }
 
+  // "Muddatgacha jami" kartasi (58-band): faqat olingan ochiq qarzlar; tugmalar yig'ma (shu kungacha, o'tganlar ham), oxirida "Hammasi".
+  // Olingan ochiq qarz bo'lmasa null (karta chiqmaydi). Tugma bosilganda faqat karta ichi yangilanadi (tugmalar surilgan joyi saqlanadi).
+  function muddatgachaKarta() {
+    var m = Calc.muddatgachaJami(malumot.qarzlar);
+    if (!m) return null;
+    var bugun = Calc.bugun();
+    muddatTanlov = Calc.muddatgachaTanlov(m, muddatTanlov);
+    var k = el('section', undefined, 'muddat-karta');
+    k.id = 'muddat-karta';
+    k.setAttribute('aria-label', 'Olingan qarzlar: muddatgacha jami');
+    var qator = el('div', undefined, 'muddat-tugmalar');
+    qator.setAttribute('role', 'group');
+    qator.setAttribute('aria-label', 'Qaytarish muddati');
+    var pastki = el('div', undefined, 'muddat-pastki');
+    function toldir() {
+      var tanlangan = muddatTanlov === 'hammasi' ? m.hammasi : m.tugmalar.filter(function (t) { return t.sana === muddatTanlov; })[0];
+      [].forEach.call(qator.children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sana') === muddatTanlov)); });
+      pastki.textContent = '';
+      pastki.appendChild(el('div', (muddatTanlov === 'hammasi' ? 'Hammasi' : Calc.muddatSarlavhasi(muddatTanlov, bugun)) + ' · ' + qarzSoniMatni(tanlangan.soni), 'muddat-sarlavha'));
+      pastki.appendChild(sigRaqam(Calc.sumFormat(tanlangan.summa), tanlangan.summa, false, 'muddat-summa'));
+    }
+    m.tugmalar.map(function (t) { return [t.sana, Calc.muddatTugmaNomi(t.sana, bugun), Calc.muddatSarlavhasi(t.sana, bugun)]; })
+      .concat([['hammasi', 'Hammasi', 'Hammasi']]).forEach(function (x) {
+        var b = tugma(undefined, 'muddat-tugma', function () { muddatTanlov = x[0]; toldir(); Sigdir.hammasi(pastki); });
+        b.setAttribute('data-sana', x[0]);
+        b.setAttribute('aria-label', x[2]);
+        b.appendChild(el('span', x[1], 'muddat-tugma-ich'));
+        qator.appendChild(b);
+      });
+    k.appendChild(qator);
+    k.appendChild(pastki);
+    toldir();
+    return k;
+  }
+
   function qarzlarBolimi() {
     var bloklar = [], bugun = Calc.bugun(), jami = Calc.qarzlarJami(malumot.qarzlar), g = Calc.qarzlarShaxsBoyicha(malumot.qarzlar, bugun);
     bloklar.push(stickyBosh('Qarzlar', [belgiTugmasi('arxiv', 'Yopilgan qarzlar (arxiv): ' + g.yopilgan.length + ' ta', function () { ochish(yopilganQarzlarEkrani, false); }, 'arxiv-tugma')]));
+    var muddatK = muddatgachaKarta();
+    if (muddatK) bloklar.push(muddatK);
 
     // Ikkita katta tugma-karta yonma-yon (0.30.0): tanlangani rangli fon va rangli chegara bilan; tanlangan ro'yxat pastda
     var juft = el('div', undefined, 'qarz-tanlov');
@@ -5327,6 +5365,7 @@
     if (nom === 'yana' || nom === 'hisobot' || nom === 'byudjet') nom = 'koproq';   // eski saqlangan tanlov
     if (!bolimlar[nom]) nom = 'bosh';
     if (nom !== 'qoshish') { wiz = null; qoshishRejimi = 'yozuv'; }   // boshqa bo'limga o'tilsa, yozuv shakli tozalanadi
+    if (nom === 'qarzlar' && joriy !== 'qarzlar') muddatTanlov = null;   // Qarzlar sahifasi ochilganda eng yaqin muddat tanlanadi (58-band)
     joriy = nom;
     stek = [];
     tugmalar.forEach(function (t) {

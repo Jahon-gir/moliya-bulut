@@ -2117,3 +2117,29 @@ Kishining ichki sahifasida bitta summa bilan shu kishidan olingan bir nechta qar
 - "Oyna" alohida ekran sifatida ochiladi (oddiy to'lov shakli kabi), pastdan chiquvchi oyna emas.
 - Hisob tanlovi qo'shildi: to'lovga hisob kerak (oddiy qaytarishdagidek).
 - To'lov sanasi va vaqti — saqlash payti (alohida tanlov yo'q).
+
+## 61. Tuzatish: umumiy to'lovda yopilgan qarzlar arxivi (0.63.1)
+
+Foydalanuvchi xabari: "Umumiy to'lov" (60) bilan to'liq yopilgan qarzlar "Yopilgan qarzlar" (arxiv) oynasida ko'rinmayapti, oddiy qaytarishda ko'rinadi. Server, sxema va dizayn o'zgarmaydi (yangi maydon yo'q, SQL kerak emas).
+
+### 61.1. Oddiy qaytarishda qarz qanday yopiladi (tekshirildi)
+- Holat **to'lovlardan hisoblanadi**: `Calc.qarzYopilganmi(q)` = o'chirilmagan to'lovlar yig'indisi ≥ qarz summasi. Arxiv (`yopilganQarzlarEkrani` → `Calc.qarzlarShaxsBoyicha(...).yopilgan`), Qarzlar ro'yxati va kishi sahifasi shu hisobdan foydalanadi.
+- Saqlangan `yopilgan` maydoni (qarz qatorida, serverda `qarzlar.yopilgan`) saqlashda `Calc.qarzniYangilash` bilan to'lovlarga moslanadi (`qarzniSaqlash`); serverdan to'lov tortilganda ham qayta hisoblanadi (`SinxronSof.tortilganniQollash`).
+- **Alohida "yopilgan sana" maydoni yo'q.** Yopilgan sana = oxirgi o'chirilmagan to'lov sanasi (ko'rsatishda to'lovlar ro'yxatidan ko'rinadi).
+
+### 61.2. Umumiy to'lov
+Umumiy to'lov 0.63.0 dan beri AYNAN shu usulni ishlatadi: har tegilgan qarz `tolovQoshilganQarz` → `Calc.qarzniYangilash` (shu yerda `yopilgan`) → `Data.qarzlarniSaqlash` (ichida mavjud `qarzniYoz`). Qolgani 0 bo'lgan qarz `yopilgan = true` bilan yoziladi va arxivga tushadi; qisman yopilgani faol qoladi. Brauzer sinovida (toza bazada, sinxronsiz va sinxron "tortildi" yo'lidan keyin, qayta ochilganda) to'liq yopilganlar arxivda ko'rindi — foydalanuvchidagi holat sinovda takrorlanmadi (61.5).
+
+### 61.3. Eski ma'lumotni tuzatish (ilova ochilganda)
+- `Calc.yopilganBelgisiTuzatish(qarzlar)` (sof): o'chirilmagan, to'lovlari bo'yicha to'liq yopilgan (qolgan 0), lekin `yopilgan !== true` bo'lgan qarzlar → `Calc.qarzniYangilash` nusxasi. Qisman yopilgan, o'chirilgan va allaqachon belgilangan qarzlarga tegilmaydi.
+- `yopilganBelgisiniTuzat()` (ui.js) ilova ochilganda, ma'lumot yuklangach va **sinxron boshlanishidan oldin** bir marta ishlaydi: hammasi BITTA tranzaksiyada (`Data.qarzlarniSaqlash`); to'lovlar, summa va boshqa maydonlar o'zgarmaydi. Sinxron yoqilgan bo'lsa tuzatilgan qarzlar navbatga tushadi va serverdagi `yopilgan` ham yangilanadi.
+- **Bir marta:** tuzatilgandan keyin shart bajarilmaydi, keyingi ochilishlarda hech narsa yozilmaydi (alohida belgi kerak emas). Xato bo'lsa ilova ochilishi to'xtamaydi, keyingi ochilishda yana urinadi.
+- **Yopilgan sana:** yangi maydon taqiqlangani uchun saqlanmaydi; u oxirgi to'lov sanasi (to'lovlarga tegilmaydi, shuning uchun aynan shu sana saqlanib qoladi). `updated_at` tuzatish vaqti bo'ladi (sinxron uchun shart).
+
+### 61.4. Sinov
+- `tests.html?faqat=yopilgan belgisi` (3): sof funksiya (to'liq/qisman/o'chirilgan/belgilangan, o'chirilgan to'lov, asl obyekt o'zgarmaydi, ikki marta ishlasa bo'sh), bazada (bitta tranzaksiya, to'lovlar va summa o'zgarmaydi, sinxron navbati, qayta ishlasa hech narsa), kod (ochilishda, sinxrondan oldin; bir xil `qarzniYangilash`). To'liq `tests.html` o'tdi.
+- `tools/umumiy-tolov-brauzer-sinovi.js` kengaytirildi (56 tekshiruv, 360 px yorug'/qorong'i): umumiy to'lovdan keyin arxivda 2 ta yopilgan + avvalgisi, qisman faol; sinxron "tortildi" va qayta ochilgandan keyin ham arxivda; bazada `yopilgan` to'g'ri; eski xato ma'lumot (qolgan 0, `yopilgan=false`) ochilganda tuzatiladi, qisman tegilmaydi, ikkinchi ochilishda qayta yozilmaydi, navbatga tushadi, arxivda ko'rinadi.
+- **Tekshirilmagan:** foydalanuvchining haqiqiy telefoni va ma'lumoti, haqiqiy Supabase serveri.
+
+### 61.5. Ochiq masala
+Arxiv saqlangan belgiga emas, to'lovlar yig'indisiga qaraydi. Shuning uchun faqat `yopilgan` belgisining yo'qligi qarzni arxivdan yashira olmaydi; 61.3 tuzatishi belgini to'g'rilaydi (server va Excel uchun), lekin foydalanuvchidagi asl sabab sinovda takrorlanmadi. Agar tuzatishdan keyin ham ko'rinmasa: qaysi qurilmada umumiy to'lov qilingan va qayerda tekshirilgan, sinxron yoqiqmi, qarz tafsilotida to'lov bormi — shu ma'lumot kerak.

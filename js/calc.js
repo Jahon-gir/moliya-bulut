@@ -1112,16 +1112,82 @@
     var p = sanaQismlari(sana);
     return p.d + '-' + OY_NOMLARI[p.m - 1].toLowerCase() + (sana.slice(0, 4) === bugunSana.slice(0, 4) ? '' : ' ' + p.y) + ', ' + haftaKuni(sana).toLowerCase();
   }
-  // To'lov umumiy to'lovning (60-band) qismimi: shu kishidan olingan boshqa (o'chirilmagan) qarzda bir xil sana, vaqt va hisobli o'chirilmagan to'lov bor.
-  // Umumiy to'lov belgisi saqlanmaydi (60.4), shuning uchun arxivdagi guruh (61.2) bilan bir xil belgilar bo'yicha.
-  function umumiyTolovQismimi(qarzlar, q, t) {
-    if (!q || !t || q.yonalish !== 'oldim') return false;
-    var k = odamKaliti(q);
-    return (qarzlar || []).some(function (x) {
-      return x && x.id !== q.id && x.deleted !== true && x.yonalish === 'oldim' && odamKaliti(x) === k && (x.tolovlar || []).some(function (y) {
-        return y && y.deleted !== true && y.sana === t.sana && (y.vaqt || '00:00') === (t.vaqt || '00:00') && y.hisob_id === t.hisob_id;
+  // ---- Umumiy to'lov guruhi (63-band). Guruh belgisi saqlanmaydi (60.4; server ustuni qo'shilmadi, 63.2): bitta umumiy to'lovning bo'laklari —
+  // shu kishidan OLINGAN qarzlarning o'chirilmagan to'lovlari, bir xil sana, vaqt (daqiqa) va hisobda, kamida 2 ta. Arxiv (61), qarz tarixi (62),
+  // Tarix va sanani o'zgartirish shu bitta kalitdan foydalanadi.
+  function umumiyGuruhKaliti(q, t) {
+    if (!q || !t || q.deleted === true || t.deleted === true || q.yonalish !== 'oldim') return null;
+    return [odamKaliti(q), t.sana, t.vaqt || '00:00', t.hisob_id].join('\u0001');
+  }
+  // Barcha guruhlar (2+ bo'lak): { kalit: { kalit, shaxs, sana, vaqt, hisob_id, summa, bolaklar: [{ qarz, tolov }] } }. Bo'laklar qarz sanasi bo'yicha (eskisi oldin).
+  function umumiyTolovGuruhlari(qarzlar) {
+    var x = {};
+    (qarzlar || []).forEach(function (q) {
+      (q && q.tolovlar || []).forEach(function (t) {
+        var k = umumiyGuruhKaliti(q, t);
+        if (!k) return;
+        var g = x[k] || (x[k] = { kalit: k, shaxs: q.shaxs, sana: t.sana, vaqt: t.vaqt || '00:00', hisob_id: t.hisob_id, summa: 0, bolaklar: [] });
+        g.summa += t.summa;
+        g.bolaklar.push({ qarz: q, tolov: t });
       });
     });
+    var r = {};
+    Object.keys(x).forEach(function (k) {
+      if (x[k].bolaklar.length < 2) return;
+      x[k].bolaklar.sort(function (a, b) {
+        return matnTaqqos(sanaVaqtKaliti(a.qarz.sana, a.qarz.vaqt), sanaVaqtKaliti(b.qarz.sana, b.qarz.vaqt)) || matnTaqqos(a.qarz.yaratilgan || '', b.qarz.yaratilgan || '') || matnTaqqos(String(a.qarz.id), String(b.qarz.id));
+      });
+      r[k] = x[k];
+    });
+    return r;
+  }
+  function umumiyTolovGuruhi(qarzlar, kalit) { return umumiyTolovGuruhlari(qarzlar)[kalit] || null; }
+  // To'lov umumiy to'lovning qismimi (62-band qarz tarixi uchun)
+  function umumiyTolovQismimi(qarzlar, q, t) {
+    var k = umumiyGuruhKaliti(q, t);
+    return !!k && !!umumiyTolovGuruhlari(qarzlar)[k];
+  }
+  // Guruh ekrani bo'laklari: { qarz, tolov, holat: 'yopildi' (shu to'lov qarzni yopgan) | 'qisman' }
+  function umumiyGuruhBolaklari(g) {
+    return g.bolaklar.map(function (b) {
+      var yop = qarzniYopganTolov(b.qarz);
+      return { qarz: b.qarz, tolov: b.tolov, holat: yop && yop.id === b.tolov.id ? 'yopildi' : 'qisman' };
+    });
+  }
+  // Tarix: filtrdan o'tgan qarz satrlarida bitta umumiy to'lovning to'lov satrlari BITTA satrga birlashadi (birinchisi turgan joyda):
+  // { turi: 'umumiy', kalit, shaxs, yonalish: 'oldim', sana, vaqt, hisob_id, summa: jami, soni, bolaklar: [satr], yaratilgan }.
+  // Summa bir marta (jami) qo'shiladi, bo'laklar alohida qolmaydi — kun jamida ikki marta sanalmaydi.
+  function qarzSatrlariniGuruhla(satrlar) {
+    function kalit(x) { return x.turi === 'tolov' && x.yonalish === 'oldim' ? [nomKaliti(x.shaxs) + '|oldim', x.sana, x.vaqt || '00:00', x.hisob_id].join('\u0001') : null; }
+    var soni = {};
+    satrlar.forEach(function (x) { var k = kalit(x); if (k) soni[k] = (soni[k] || 0) + 1; });
+    var g = {}, r = [];
+    satrlar.forEach(function (x) {
+      var k = kalit(x);
+      if (!k || soni[k] < 2) { r.push(x); return; }
+      if (!g[k]) {
+        g[k] = { turi: 'umumiy', id: 'u:' + k, kalit: k, shaxs: x.shaxs, yonalish: 'oldim', sana: x.sana, vaqt: x.vaqt || '00:00', hisob_id: x.hisob_id, summa: 0, soni: 0, bolaklar: [], izoh: '', yaratilgan: '' };
+        r.push(g[k]);
+      }
+      g[k].summa += x.summa; g[k].soni++; g[k].bolaklar.push(x);
+      if ((x.yaratilgan || '') > g[k].yaratilgan) g[k].yaratilgan = x.yaratilgan || '';
+    });
+    return r;
+  }
+  // Guruh sanasini o'zgartirish: BARCHA bo'laklarning sana va vaqti birga; summa, hisob va id o'zgarmaydi. Har bo'lak oddiy to'lov kabi
+  // tekshiriladi (Calc.tolovniTekshir: kelajak emas, qarz vaqtidan oldin emas). Natija: { qarzlar: yangilangan qarzlar, kalit: yangi kalit } yoki { xato }.
+  function umumiyGuruhSanasiniOzgartir(qarzlar, kalit, sana, vaqt, hozirgi) {
+    var g = umumiyTolovGuruhi(qarzlar, kalit);
+    if (!g) return { xato: 'Umumiy to\'lov topilmadi' };
+    var yangilar = [], xato = null;
+    g.bolaklar.forEach(function (b) {
+      if (xato) return;
+      var r = tolovniTekshir(b.qarz, { summa: String(b.tolov.summa), hisob: b.tolov.hisob_id, sana: sana, vaqt: vaqt }, hozirgi, b.tolov.id);
+      if (r.xato) { xato = b.qarz.shaxs + ' (' + sanaKorsat(b.qarz.sana) + '): ' + r.xato; return; }
+      yangilar.push(qarzniYangilash(Object.assign({}, b.qarz, { tolovlar: b.qarz.tolovlar.map(function (t) { return t.id === b.tolov.id ? Object.assign({}, t, { sana: sana, vaqt: vaqt }) : t; }) })));
+    });
+    if (xato) return { xato: xato };
+    return { qarzlar: yangilar, kalit: umumiyGuruhKaliti(g.bolaklar[0].qarz, { sana: sana, vaqt: vaqt, hisob_id: g.hisob_id }) };
   }
   // Arxivdagi qarz tarixi (62-band), vaqt tartibida: olindi/berildi, har o'chirilmagan qaytarish (umumiy to'lov qismi alohida), oxirida muddat (bo'lsa).
   // Qator: { tur: 'olindi' | 'berildi' | 'tolov' | 'umumiy' | 'muddat', sana, summa (muddatda 0) }.
@@ -1155,9 +1221,7 @@
       return matnTaqqos(sanaVaqtKaliti(b.yopSana, b.yopVaqt), sanaVaqtKaliti(a.yopSana, a.yopVaqt)) ||
         matnTaqqos(sanaVaqtKaliti(b.qarz.sana, b.qarz.vaqt), sanaVaqtKaliti(a.qarz.sana, a.qarz.vaqt)) || matnTaqqos(String(a.qarz.id), String(b.qarz.id));
     });
-    function umumiyKalit(r) {
-      return r.tolov && r.qarz.yonalish === 'oldim' ? [r.yopSana, r.yopVaqt, r.tolov.hisob_id, odamKaliti(r.qarz)].join('\u0001') : null;
-    }
+    function umumiyKalit(r) { return umumiyGuruhKaliti(r.qarz, r.tolov); }   // 63-band: umumiy to'lov kaliti bitta joyda
     var soni = {};
     mos.forEach(function (r) { var k = umumiyKalit(r); if (k) soni[k] = (soni[k] || 0) + 1; });
     var kunlar = [], kunXarita = {}, guruhXarita = {};
@@ -1659,7 +1723,7 @@
   // Tarix: yozuvlar va qarz qatorlari kunlar bo'yicha (eng yangi kun birinchi; kun ichida soat bo'yicha kamayish).
   // Kun jami (xarajat, daromad): oddiy yozuvlar + shu kundagi (filtrdan o'tgan) qarz amallari — qarzKirdimi() qoidasi bilan (Asosiy sahifa bilan bir xil);
   // o'tkazma kirmaydi. Filtrdan o'tmagan qarz qatori (masalan kategoriya filtri) ro'yxatda ham, jamda ham yo'q.
-  // Natija: [{ sana, xarajat, daromad, elementlar: [{ turi: 'yozuv', yozuv } | { turi: 'qarz' | 'tolov', satr }] }]
+  // Natija: [{ sana, xarajat, daromad, elementlar: [{ turi: 'yozuv', yozuv } | { turi: 'qarz' | 'tolov' | 'umumiy' (63-band), satr }] }]
   function tarixGuruhlari(yozuvlar, qarzQatorlari) {
     var el = [];
     yozuvlar.forEach(function (y) { el.push({ turi: 'yozuv', yozuv: y, sana: y.sana, vaqt: yozuvVaqti(y), yaratilgan: y.yaratilgan || '', t: 0 }); });
@@ -1676,7 +1740,7 @@
       if (!g || g.sana !== e.sana) { g = { sana: e.sana, xarajat: 0, daromad: 0, elementlar: [] }; guruhlar.push(g); }
       g.elementlar.push(e);
       if (e.turi === 'yozuv') { if (e.yozuv.tur === 'xarajat') g.xarajat += e.yozuv.summa; else if (e.yozuv.tur === 'daromad') g.daromad += e.yozuv.summa; }
-      else if (qarzKirdimi(e.satr.yonalish, e.turi)) g.daromad += e.satr.summa;
+      else if (qarzKirdimi(e.satr.yonalish, e.turi === 'umumiy' ? 'tolov' : e.turi)) g.daromad += e.satr.summa;   // umumiy to'lov (63): jami bir marta
       else g.xarajat += e.satr.summa;
     });
     return guruhlar;
@@ -2406,7 +2470,7 @@
     MANFIY_REJIMLAR: MANFIY_REJIMLAR, manfiyRejimlar: manfiyRejimlar, manfiyRejimi: manfiyRejimi, amalTasiri: amalTasiri, eskiniOlibTashla: eskiniOlibTashla, manfiyTekshir: manfiyTekshir,
     tolanganSumma: tolanganSumma, qarzQolgan: qarzQolgan, qarzYopilganmi: qarzYopilganmi, qarzMuddatiOtdimi: qarzMuddatiOtdimi,
     QARZ_KATEGORIYALAR: QARZ_KATEGORIYALAR, qarzKategoriyami: qarzKategoriyami, qarzKirdimi: qarzKirdimi, qarzYozuvlari: qarzYozuvlari, qarzniYangilash: qarzniYangilash, qarzniTekshir: qarzniTekshir, tolovniTekshir: tolovniTekshir, qarzlarJami: qarzlarJami,
-    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, qarzniYopganTolov: qarzniYopganTolov, qarzYopilganSana: qarzYopilganSana, arxivMuddatHolati: arxivMuddatHolati, arxivOySur: arxivOySur, arxivOyNomi: arxivOyNomi, arxivKunSarlavhasi: arxivKunSarlavhasi, yopilganArxiv: yopilganArxiv, umumiyTolovQismimi: umumiyTolovQismimi, arxivTarixi: arxivTarixi, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
+    tolashFoizi: tolashFoizi, qarzlarShaxsBoyicha: qarzlarShaxsBoyicha, qarzlarniTartibla: qarzlarniTartibla, qarzlarKorinishi: qarzlarKorinishi, odamKorinishi: odamKorinishi, odamKaliti: odamKaliti, qarzMuddatHolati: qarzMuddatHolati, qarzQidiruvgaMosmi: qarzQidiruvgaMosmi, odamBelgisi: odamBelgisi, odamHarfi: odamHarfi, odamRangi: odamRangi, qarzHolatiniAlmashtir: qarzHolatiniAlmashtir, kunFarqi: kunFarqi, QARZ_FILTRLARI: QARZ_FILTRLARI, ODAM_RANGLARI: ODAM_RANGLARI, qarzTartibi: qarzTartibi, QARZ_TARTIBLARI: QARZ_TARTIBLARI, QARZ_TARTIBI_BOSHI: QARZ_TARTIBI_BOSHI, hisobgaBogliqQarzlar: hisobgaBogliqQarzlar, muddatgachaJami: muddatgachaJami, muddatgachaTanlov: muddatgachaTanlov, odamMuddatgachaJami: odamMuddatgachaJami, umumiyTolovRejasi: umumiyTolovRejasi, qarzniYopganTolov: qarzniYopganTolov, qarzYopilganSana: qarzYopilganSana, arxivMuddatHolati: arxivMuddatHolati, arxivOySur: arxivOySur, arxivOyNomi: arxivOyNomi, arxivKunSarlavhasi: arxivKunSarlavhasi, yopilganArxiv: yopilganArxiv, umumiyTolovQismimi: umumiyTolovQismimi, umumiyGuruhKaliti: umumiyGuruhKaliti, umumiyTolovGuruhlari: umumiyTolovGuruhlari, umumiyTolovGuruhi: umumiyTolovGuruhi, umumiyGuruhBolaklari: umumiyGuruhBolaklari, qarzSatrlariniGuruhla: qarzSatrlariniGuruhla, umumiyGuruhSanasiniOzgartir: umumiyGuruhSanasiniOzgartir, arxivTarixi: arxivTarixi, muddatKunSarlavhasi: muddatKunSarlavhasi, muddatTugmaNomi: muddatTugmaNomi, muddatSarlavhasi: muddatSarlavhasi,
     davrChegarasi: davrChegarasi, davrniSur: davrniSur, davrNomi: davrNomi, kunQosh: kunQosh,
     foizlar: foizlar, hisobot: hisobot, taqqoslash: taqqoslash, belgiliSum: belgiliSum, belgiliFoiz: belgiliFoiz,
     qadamlar: qadamlar, wizardBoshlash: wizardBoshlash, wizardKeyingi: wizardKeyingi, wizardOrqaga: wizardOrqaga,

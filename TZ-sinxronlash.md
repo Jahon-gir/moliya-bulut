@@ -2191,3 +2191,40 @@ Qarzlar sahifasidagi arxiv belgisi ochadigan "Yopilgan qarzlar" ekrani yangi diz
 - Berilgan qarz tarixida ham to'lov "to'landi" va "−" bilan yoziladi (qarz kamayishi).
 - Bir vaqtda bir nechta qator ochiq bo'lishi mumkin.
 - Yopilgan qarz tafsiloti (to'lovni tahrirlash, qarzni o'chirish) arxivdan endi to'g'ridan-to'g'ri ochilmaydi; Tarixdagi qarz amali qatoridan yoki qayta ochilgandan keyin Qarzlar ro'yxatidan ochiladi.
+
+## 63. Umumiy to'lov: sana tanlash, Tarixda guruh va sanani o'zgartirish (0.66.0)
+
+Umumiy to'lov (60) uch jihatdan yaxshilandi: sana va vaqtni tanlash, Tarixda bitta qator bo'lib ko'rinish va guruh sanasini birdaniga o'zgartirish. **Server va sxema o'zgarmaydi** (yangi maydon, SQL yoki qayta joylash yo'q; `SXEMA_VERSIYASI` 9 qoladi).
+
+### 63.1. Sana tanlash (umumiy to'lov oynasi)
+- Binafsha kartada summa maydoni ostida ikki ustun: "Sana" (kalendar belgisi) va "Vaqt" (soat belgisi). Fon yarim shaffof oq (`rgba(255,255,255,.16)`), matn oq, balandligi 56 px.
+- Ikkala maydon ham oddiy qaytarishdagi g'ildirakli tanlagichni (`Glidirak`, sana va vaqt) ochadi; kelajak qiymatlar kulrang va tanlanmaydi.
+- Oyna ochilganda hozirgi sana va vaqt (`Calc.hozir`).
+- Saqlashda BARCHA bo'laklar aynan shu sana va vaqt bilan yoziladi (har bo'lak `Calc.tolovniTekshir` bilan: kelajak emas, qarz vaqtidan oldin emas). Xato bo'lsa (masalan tanlangan vaqt navbatdagi qarz olingan vaqtdan oldin) hech narsa yozilmaydi va xato matni chiqadi.
+
+### 63.2. Guruhni aniqlash — tanlangan yo'l
+- **Guruh belgisi maydoni (`guruh_id`) QO'SHILMADI.** Sabab: to'lovlar serverda `qarz_tolovlari` jadvalida aniq ustunlar bilan saqlanadi (`SinxronSof.tolovQatori`). Yangi maydon serverga borishi uchun Supabase'da yangi ustun (SQL migratsiya) kerak; foydalanuvchi uni ishga tushirmaguncha bunday ustunli yuborish xato beradi va sinxron to'xtaydi. Ustunni yubormasdan faqat mahalliy saqlash esa boshqa qurilmaga o'tmaydi (u yerda guruh boshqacha ko'rinadi). Topshiriq sharti ("sinxronni buzmasa") bajarilmagani uchun belgi qo'shilmadi.
+- Hamma joyda bitta qoida (`Calc.umumiyGuruhKaliti`): shu kishidan (`odamKaliti`) OLINGAN qarzlarning o'chirilmagan to'lovlari, bir xil sana, vaqt (daqiqa) va hisob, kamida 2 bo'lak (`Calc.umumiyTolovGuruhlari`). Arxiv (61.2), qarz tarixi (62.1), Tarix va sanani o'zgartirish shu kalitni ishlatadi.
+- Cheklov: bir kishiga, bir hisobdan, bir daqiqada qo'lda yozilgan alohida to'lovlar ham guruh bo'lib ko'rinadi. Sana o'zgartirilib boshqa guruh bilan bir daqiqaga tushsa, ular birlashib ko'rinadi.
+
+### 63.3. Tarix
+- Umumiy to'lov bo'laklari Tarixda BITTA qator (`Calc.qarzSatrlariniGuruhla`, filtr va qidiruvdan keyin): binafsha (`#534AB7`) dumaloq belgi (o'zimiz chizgan `stack` ikonka), "Umumiy to'lov · <kishi>", ostida "N ta qarz · <hisob> · 14:30", o'ngda jami summa ("−", qizil) va ">" belgisi.
+- Kun jami: guruh summasi BIR MARTA qo'shiladi (bo'laklar alohida qolmaydi; `tarixGuruhlari` da `umumiy` turi to'lov kabi). Oy balansi (`oyJami`) o'zgarmagan qoida bilan hisoblanadi. "N ta yozuv topildi" va kun sarlavhasidagi son guruhni bitta deb sanaydi.
+
+### 63.4. Guruh oynasi va sanani o'zgartirish
+- Qator bosilsa "Umumiy to'lov" oynasi: binafsha karta (kishi nomi, jami summa, "sana · vaqt · hisob"); "Bo'laklar (N ta)": har biri "Olingan 2-okt · yopildi" (shu to'lov qarzni yopgan) yoki "· qisman", o'ngda bo'lak summasi; 3 tadan ko'pi "+ yana N ta" ostida. Pastda "Sana va vaqtni o'zgartirish".
+- Tugma g'ildirakli tanlagichni ochadi (kelajak tanlanmaydi). Saqlansa (`Calc.umumiyGuruhSanasiniOzgartir`): BARCHA bo'laklarning sana va vaqti birga o'zgaradi, summa, hisob va to'lov `id` lari o'zgarmaydi; har bo'lak `tolovniTekshir` bilan tekshiriladi (biri o'tmasa hech narsa yozilmaydi). Yozish — bitta tranzaksiyada (`Data.qarzlarniSaqlash`: to'lovlarni birlashtirish, `updated_at`, sinxron navbati); serverda shu `qarz_tolovlari` qatorlari yangilanadi.
+- Natijada Tarix (yangi kun), arxivdagi yopilgan kun va "muddatida / N kun kechikdi" belgisi to'lov sanalaridan qayta hisoblanadi. Oyna yangi sana bilan qayta chiziladi, xabar "Sana va vaqt o'zgartirildi (N ta bo'lak)".
+- Guruh topilmasa (masalan bo'lagi qayta ochilib bittasi qolsa) oyna oldingi ekranga qaytadi.
+
+### 63.5. Sinov
+- `tests.html?faqat=umumiy to'lov` (15; shundan 5 tasi yangi): guruh qoidasi (boshqa hisob/daqiqa/kishi, berilgan, o'chirilgan to'lov va qarz, bitta bo'lak), bo'laklar tartibi va yopildi/qisman; Tarixda bitta satr va kun jamlari bir xil; sanani o'zgartirish (faqat guruh bo'laklari, summa/hisob/id saqlanadi, kelajak va qarzdan oldingi vaqt rad etiladi, arxiv kuni va "kechikdi → muddatida"); ui.js/ikon/uslub, `guruh_id` yo'qligi, sxema 9; **sinxron** (soxta server, ikki qurilma: serverda shu id lar yangi sanada, B qurilmada bitta guruh yangi sanada). `tests.html?faqat=qarzlar arxivi` 12/12. To'liq `tests.html` 804 / 804.
+- `tools/umumiy-guruh-brauzer-sinovi.js` (yangi, 40 tekshiruv, 360 px yorug'/qorong'i): Sana/Vaqt maydonlari (joyi, ikki ustun, belgilar, fon, 44+ px, hozirgi vaqt), haqiqiy g'ildirakda ertangi kun kulrang, kun/soat/daqiqa tanlash, 5 bo'lak aynan shu vaqt bilan, Tarixda bitta qator, guruh oynasi va "+ yana 2 ta", sanani o'zgartirish (barcha bo'laklar, summa va hisob o'zgarmaydi, sinxron navbatida 5 qarz), Tarix va arxiv (kun, "muddatida") yangilanishi. Sinov oyning 8-kunidan oldin yurgizilsa sana tanlash qadamlari o'tkazib yuboriladi.
+- `tools/umumiy-tolov-brauzer-sinovi.js` 40/40, `tools/qarz-arxiv-brauzer-sinovi.js` 72, `tools/tolov-brauzer-sinovi.js` 76 — o'zgarishsiz o'tdi.
+- **Tekshirilmagan:** haqiqiy telefon, haqiqiy Supabase serveri (soxta server bilan tekshirildi).
+
+### 63.6. Qabul qilingan taxminlar
+- "Sana" va "Vaqt" maydonlarining ikkalasi ham bitta g'ildirakli tanlagichni (sana va vaqt birga) ochadi.
+- Bo'lak qatoridagi summa — shu to'lov bo'lagi (qarzning to'liq summasi emas): bo'laklar yig'indisi jami summaga teng.
+- Bo'lak qatorlari bosilmaydi (faqat ko'rsatish).
+- Tarixdagi guruh qatori hisob filtriga hisob bo'yicha bo'ysunadi (bo'laklar bir hisobda); qidiruv kishi ismi bo'yicha.

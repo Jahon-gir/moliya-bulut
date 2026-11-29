@@ -79,6 +79,7 @@ var Ikonlar = (function () {
     'report-money': ['M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2', 'M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z', 'M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5', 'M12 17v1m0 -8v1'],
     'moneybag': ['M9.5 3h5a1.5 1.5 0 0 1 1.5 1.5a3.5 3.5 0 0 1 -3.5 3.5h-1a3.5 3.5 0 0 1 -3.5 -3.5a1.5 1.5 0 0 1 1.5 -1.5', 'M4 17v-1a8 8 0 1 1 16 0v1a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4'],
     'arrows-exchange': ['M7 10h14l-4 -4', 'M17 14h-14l4 4'],
+    'stack': ['M12 4l8 4l-8 4l-8 -4z', 'M4 12l8 4l8 -4', 'M4 16l8 4l8 -4'],   // Umumiy to'lov guruhi (63-band): ustma-ust qatlamlar, o'zimiz chizdik
     'arrows-sort': ['M3 9l4 -4l4 4m-4 -4v14', 'M21 15l-4 4l-4 -4m4 4v-14'],   // Qarzlar tartibi tugmasi (TZ 44-band)
     'bell': ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'],   // Eslatmalar (TZ 46-band)
     'bell-ringing': ['M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1', 'M21 6.727a11.05 11.05 0 0 0 -2.794 -3.727', 'M3 6.727a11.05 11.05 0 0 1 2.792 -3.727'],

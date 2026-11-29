@@ -2234,6 +2234,88 @@
     return q;
   }
 
+  // Tarixdagi umumiy to'lov qatori (63-band): binafsha dumaloq belgi (stack), "Umumiy to'lov · <kishi>", ostida "7 ta qarz · <hisob> · 14:30",
+  // o'ngda jami summa (bir marta) va ">" belgisi. Bosilsa guruh oynasi ochiladi.
+  function umumiySatri(x) {
+    var q = tugma(undefined, 'yozuv yozuv-kv qarz-satr umumiy-satr', function () { ochish(function () { return umumiyGuruhEkrani(x.kalit); }, false); });
+    q.setAttribute('data-turi', 'umumiy');
+    q.setAttribute('data-soni', String(x.soni));
+    var b = el('span', undefined, 'umumiy-belgi');
+    b.appendChild(Ikonlar.chiz('stack', 22));
+    q.appendChild(b);
+    var chap = el('div', undefined, 'yozuv-chap');
+    var nom = el('div', undefined, 'yozuv-nom');
+    nom.appendChild(document.createTextNode('Umumiy to\'lov · ' + x.shaxs));
+    chap.appendChild(nom);
+    chap.appendChild(el('div', x.soni + ' ta qarz · ' + hisobNomi(x.hisob_id) + ' · ' + x.vaqt, 'yozuv-izoh'));
+    q.appendChild(chap);
+    var ong = el('div', undefined, 'umumiy-satr-ong');
+    ong.appendChild(el('div', '−' + Calc.sumFormat(x.summa), 'yozuv-summa minus'));
+    ong.appendChild(Ikonlar.chiz('chevron-right', 18));
+    q.appendChild(ong);
+    q.setAttribute('aria-label', 'Umumiy to\'lov, ' + x.shaxs + ', ' + x.soni + ' ta qarz, ' + Calc.sumFormat(x.summa) + '. Ochish');
+    return q;
+  }
+  // Umumiy to'lov oynasi (63-band): binafsha karta (nom, jami, sana · vaqt · hisob), bo'laklar ("Olingan 2-okt · yopildi/qisman", 3 tadan ko'pi
+  // "+ yana N ta" ostida) va "Sana va vaqtni o'zgartirish". Guruh topilmasa (bo'lagi bekor qilingan va h.k.) oldingi ekranga qaytadi.
+  function umumiyGuruhEkrani(kalit) {
+    var g = Calc.umumiyTolovGuruhi(malumot.qarzlar, kalit);
+    if (!g) { stek.pop(); return stek.length ? stek[stek.length - 1].yasash() : bolimlar[joriy](malumot); }
+    var bugun = Calc.bugun(), bloklar = [orqagaTugmasi(), el('h1', 'Umumiy to\'lov')];
+    var k = el('section', undefined, 'umumiy-karta umumiy-guruh-karta');
+    k.appendChild(el('div', g.shaxs, 'umumiy-sarlavha'));
+    k.appendChild(sigRaqam(Calc.sumFormat(g.summa), g.summa, false, 'umumiy-guruh-summa'));
+    k.appendChild(el('div', Calc.sanaKorsat(g.sana) + ' · ' + g.vaqt + ' · ' + hisobNomi(g.hisob_id), 'umumiy-izoh umumiy-guruh-sana'));
+    bloklar.push(k);
+    var ro = karta();
+    ro.classList.add('umumiy-bolaklar');
+    var bolaklar = Calc.umumiyGuruhBolaklari(g);
+    ro.appendChild(el('h2', 'Bo\'laklar (' + bolaklar.length + ' ta)'));
+    function qator(b) {
+      var r = el('div', undefined, 'umumiy-bolak ' + b.holat);
+      r.setAttribute('data-id', b.qarz.id);
+      r.appendChild(el('span', 'Olingan ' + Calc.muddatTugmaNomi(b.qarz.sana, bugun) + ' · ' + b.holat, 'umumiy-bolak-matn'));
+      r.appendChild(el('span', raqam(b.tolov.summa), 'umumiy-bolak-summa'));
+      return r;
+    }
+    bolaklar.slice(0, 3).forEach(function (b) { ro.appendChild(qator(b)); });
+    if (bolaklar.length > 3) {
+      var yashirin = el('div', undefined, 'umumiy-bolak-qolgan');
+      yashirin.hidden = true;
+      bolaklar.slice(3).forEach(function (b) { yashirin.appendChild(qator(b)); });
+      var yana = tugma('+ yana ' + (bolaklar.length - 3) + ' ta', 'matn-tugma umumiy-yana', function () { yashirin.hidden = false; yana.remove(); });
+      ro.appendChild(yana);
+      ro.appendChild(yashirin);
+    }
+    bloklar.push(ro);
+    var xatoEl = el('div', undefined, 'xato-matn umumiy-guruh-xato');
+    xatoEl.setAttribute('role', 'alert');
+    var t = tugma('Sana va vaqtni o\'zgartirish', 'ikkinchi-tugma umumiy-sana-tugma', function () {
+      xatoEl.textContent = '';
+      Glidirak.ochish({ sana: g.sana, vaqt: g.vaqt, tasdiq: function (sana, vaqt) { umumiyGuruhSanasiniSaqla(kalit, sana, vaqt, xatoEl); } });
+    });
+    t.id = 'umumiy-sana-ozgartir';
+    bloklar.push(t);
+    bloklar.push(xatoEl);
+    return bloklar;
+  }
+  // Guruhning BARCHA bo'laklari sana va vaqtini birga o'zgartiradi (Calc.umumiyGuruhSanasiniOzgartir), bitta tranzaksiyada (Data.qarzlarniSaqlash:
+  // to'lovlarni birlashtirish, updated_at, sinxron navbati). Summa va hisobga tegilmaydi. Ekran yangi kalit bilan qayta chiziladi.
+  function umumiyGuruhSanasiniSaqla(kalit, sana, vaqt, xatoEl) {
+    var r = Calc.umumiyGuruhSanasiniOzgartir(malumot.qarzlar, kalit, sana, vaqt, Calc.hozir());
+    if (r.xato) { xatoEl.textContent = r.xato; return; }
+    if (r.kalit === kalit) return;   // o'zgarish yo'q
+    Data.qarzlarniSaqlash(r.qarzlar).then(function (saqlangan) {
+      var idlar = {};
+      saqlangan.forEach(function (q) { idlar[q.id] = Calc.jonliQarz(q); });
+      malumot.qarzlar = malumot.qarzlar.map(function (q) { return idlar[q.id] || q; });
+      var top = stek[stek.length - 1];
+      if (top) top.yasash = function () { return umumiyGuruhEkrani(r.kalit); };
+      chizish(umumiyGuruhEkrani(r.kalit), true);
+      qisqaXabar('Sana va vaqt o\'zgartirildi (' + saqlangan.length + ' ta bo\'lak)');
+    }).catch(function (x) { xatoEl.textContent = 'Saqlab bo\'lmadi: ' + x; });
+  }
+
   // Kunlar bo'yicha guruh: har kun jami (xarajat, daromad) faqat yozuvlardan
   function tarixRoyxati(guruhlar) {
     var quti = document.createElement('div'), hozirgi = Calc.hozir();
@@ -2241,7 +2323,7 @@
       var kun = karta();
       kun.classList.add('kun');
       quti.appendChild(kunSarlavhasi(g, g.elementlar.length));
-      kunQatorlari(kun, g.elementlar, function (e) { return e.turi === 'yozuv' ? e.yozuv : null; }, function (e) { return e.turi === 'yozuv' ? yozuvQatori(e.yozuv, hozirgi) : qarzSatri(e.satr); }, function (e) { return e.turi === 'qarz' ? e.satr.qarz_id : null; });
+      kunQatorlari(kun, g.elementlar, function (e) { return e.turi === 'yozuv' ? e.yozuv : null; }, function (e) { return e.turi === 'yozuv' ? yozuvQatori(e.yozuv, hozirgi) : e.turi === 'umumiy' ? umumiySatri(e.satr) : qarzSatri(e.satr); }, function (e) { return e.turi === 'qarz' ? e.satr.qarz_id : null; });
       quti.appendChild(kun);
     });
     return quti;
@@ -2381,7 +2463,7 @@
       var r = Calc.yozuvlarniSuz(tarix ? malumot.yozuvlar.filter(function (y) { return y.sana.slice(0, 7) === tarixOy; }) : malumot.yozuvlar, F);
       natija.textContent = '';
       if (tarix) {
-        var qs = Calc.qarzSatrlariniSuz(qSatrlar, F, tarixOy), jamiSon = r.length + qs.length;
+        var qs = Calc.qarzSatrlariniGuruhla(Calc.qarzSatrlariniSuz(qSatrlar, F, tarixOy)), jamiSon = r.length + qs.length;   // 63-band: umumiy to'lov — bitta qator
         son.textContent = jamiSon + ' ta yozuv topildi';
         if (!jamiSon) {
           var bosT = karta();
@@ -4299,6 +4381,35 @@
     return bloklar;
   }
 
+  // Umumiy to'lov sana va vaqti (63-band): ikki ustunli tugmalar (kalendar va soat belgisi), ikkalasi ham Glidirak (sana va vaqt) oynasini ochadi.
+  // Natija: { quti, holat: { sana, vaqt }, sana, vaqt (tugmalar) }.
+  function umumiySanaVaqt(boshlangich) {
+    var holat = { sana: boshlangich.sana, vaqt: boshlangich.vaqt };
+    var quti = el('div', undefined, 'umumiy-sv');
+    function maydon(id, nom, ikon) {
+      var b = tugma(undefined, 'umumiy-sv-tugma', function () {
+        Glidirak.ochish({ sana: holat.sana, vaqt: holat.vaqt, tasdiq: function (s, v) { holat.sana = s; holat.vaqt = v; korsat(); } });
+      });
+      b.id = id;
+      b.appendChild(el('span', nom, 'umumiy-sv-nom'));
+      var q = el('span', undefined, 'umumiy-sv-qiymat');
+      q.appendChild(Ikonlar.chiz(ikon, 18));
+      q.appendChild(el('span', undefined, 'umumiy-sv-matn'));
+      b.appendChild(q);
+      quti.appendChild(b);
+      return b;
+    }
+    var sana = maydon('ut-sana', 'Sana', 'calendar'), vaqt = maydon('ut-vaqt', 'Vaqt', 'clock');
+    function korsat() {
+      sana.querySelector('.umumiy-sv-matn').textContent = Calc.sanaKorsat(holat.sana);
+      vaqt.querySelector('.umumiy-sv-matn').textContent = holat.vaqt;
+      sana.setAttribute('aria-label', 'Sana: ' + Calc.sanaKorsat(holat.sana) + '. O\'zgartirish');
+      vaqt.setAttribute('aria-label', 'Vaqt: ' + holat.vaqt + '. O\'zgartirish');
+    }
+    korsat();
+    return { quti: quti, holat: holat, sana: sana, vaqt: vaqt };
+  }
+
   // Umumiy to'lov (60-band): bitta summa shu kishidan olingan ochiq qarzlarga eng eskisidan boshlab taqsimlanadi (Calc.umumiyTolovRejasi).
   // Har tegilgan qarzga oddiy qaytarishdagidek BITTA to'lov (Calc.tolovniTekshir, tolovQoshilganQarz); hammasi bitta tranzaksiyada (Data.qarzlarniSaqlash).
   function umumiyTolovEkrani(kalit) {
@@ -4319,6 +4430,9 @@
     inp.className = 'umumiy-summa';
     inp.setAttribute('data-fokus', '1');
     k.appendChild(inp);
+    // 63-band: summa ostida ikki ustunda "Sana" va "Vaqt" (oddiy qaytarishdagi Glidirak tanlagichi; kelajak tanlanmaydi). Boshida hozirgi sana va vaqt.
+    var sv = umumiySanaVaqt(Calc.hozir());
+    k.appendChild(sv.quti);
     k.appendChild(el('div', 'Eng birinchi olingan qarzdan boshlab yopiladi', 'umumiy-izoh'));
     forma.appendChild(k);
 
@@ -4391,12 +4505,12 @@
       var hozir = Calc.hozir(), yangilar = [], xato = null;
       rej.qatorlar.forEach(function (x) {
         if (xato || !x.tolov) return;
-        var r = Calc.tolovniTekshir(x.qarz, { summa: String(x.tolov), hisob: hisob.value, sana: hozir.sana, vaqt: hozir.vaqt }, hozir);
+        var r = Calc.tolovniTekshir(x.qarz, { summa: String(x.tolov), hisob: hisob.value, sana: sv.holat.sana, vaqt: sv.holat.vaqt }, hozir);   // barcha bo'laklar tanlangan sana va vaqt bilan
         if (r.xato) { xato = r; return; }
         yangilar.push(Calc.qarzniYangilash(tolovQoshilganQarz(x.qarz, r.tolov)));
       });
       if (xato) {
-        if (xato.maydon === 'hisob') { hisobXato.textContent = xato.xato; hisob.focus(); } else ortiqchaEl.textContent = xato.xato;
+        if (xato.maydon === 'hisob') { hisobXato.textContent = xato.xato; hisob.focus(); } else if (xato.maydon === 'vaqt') { ortiqchaEl.textContent = xato.xato; sv.sana.focus(); } else ortiqchaEl.textContent = xato.xato;
         return;
       }
       tasdiq.disabled = true;

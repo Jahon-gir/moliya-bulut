@@ -1875,3 +1875,24 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 :root { --qayta-ochish: #E08A00; --qayta-ochish-matn: #8A5A00; }
 @media (prefers-color-scheme: dark) { :root:not([data-tema="yorug"]) { --qayta-ochish: #FFB347; --qayta-ochish-matn: #FFC857; } }
 :root[data-tema="qorongi"] { --qayta-ochish: #FFB347; --qayta-ochish-matn: #FFC857; }
+
+/* Umumiy to'lov: sana tanlash, Tarixda guruh va sanani o'zgartirish (63-band). Binafsha (#534AB7) ikkala rejimda bir xil, ustida oq matn */
+.umumiy-sv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.umumiy-sv-tugma { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 56px; padding: 6px 12px; font: inherit; text-align: left; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; }
+.umumiy-sv-tugma:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.umumiy-sv-nom { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+.umumiy-sv-qiymat { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.umumiy-sv-matn { overflow: hidden; text-overflow: ellipsis; }
+.umumiy-belgi { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: #fff; background: #534AB7; }
+.umumiy-satr-ong { display: flex; align-items: center; gap: 4px; flex: none; color: var(--xira); }
+.umumiy-satr-ong .yozuv-summa { white-space: nowrap; }
+.umumiy-guruh-summa { margin: 6px 0 4px; font-size: 28px; font-weight: 800; line-height: 1.2; }
+.umumiy-bolaklar h2 { margin-top: 0; }
+.umumiy-bolak { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--chiziq); font-size: 14px; }
+.umumiy-bolak-matn { min-width: 0; color: var(--xira); }
+.umumiy-bolak.yopildi .umumiy-bolak-matn { color: var(--text-success); }
+.umumiy-bolak-summa { flex: none; font-weight: 700; white-space: nowrap; }
+.umumiy-yana { display: block; width: 100%; text-align: left; border-top: 1px solid var(--chiziq); }
+.umumiy-sana-tugma { margin-top: 4px; }
+.umumiy-satr .yozuv-izoh { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.umumiy-satr-ong { gap: 0; }

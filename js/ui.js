@@ -4087,6 +4087,7 @@
   // Qarzlar ekrani holati (45-band): xotirada, localStorage'ga yozilmaydi. tur — Berilgan/Olingan; tab almashsa filtr va qidiruv tiklanadi.
   var qarzHolati = { tur: 'berdim', filtr: 'hammasi', qidiruv: '', qidiruvOchiq: false };
   var muddatTanlov = null;   // "Muddatgacha jami" kartasida tanlangan tugma (sana yoki 'hammasi'); faqat xotirada, Qarzlar bo'limiga kirilganda tozalanadi (58-band)
+  var arxivHolati = { oy: null, filtr: 'hammasi' };   // "Yopilgan qarzlar" (61-band): tanlangan oy ('YYYY-MM') va filtr; faqat xotirada
   var odamMuddatTanlov = null;   // kishi sahifasidagi kartada tanlangan sana (59-band); faqat xotirada, kishi sahifasi ochilganda tozalanadi
 
   // Odam avatari: ism bosh harfi, rangi ismdan barqaror (Calc.odamRangi), oq harf
@@ -4241,7 +4242,7 @@
 
   function qarzlarBolimi() {
     var bloklar = [], bugun = Calc.bugun(), jami = Calc.qarzlarJami(malumot.qarzlar), g = Calc.qarzlarShaxsBoyicha(malumot.qarzlar, bugun);
-    bloklar.push(stickyBosh('Qarzlar', [belgiTugmasi('arxiv', 'Yopilgan qarzlar (arxiv): ' + g.yopilgan.length + ' ta', function () { ochish(yopilganQarzlarEkrani, false); }, 'arxiv-tugma')]));
+    bloklar.push(stickyBosh('Qarzlar', [belgiTugmasi('arxiv', 'Yopilgan qarzlar (arxiv): ' + g.yopilgan.length + ' ta', function () { arxivHolati = { oy: null, filtr: 'hammasi' }; ochish(yopilganQarzlarEkrani, false); }, 'arxiv-tugma')]));
     var muddatK = muddatgachaKarta();
     if (muddatK) bloklar.push(muddatK);
 
@@ -4479,27 +4480,112 @@
     return bloklar;
   }
 
+  // Yopilgan qarzlar (61-band): yashil karta (oy tanlagich va oy jamlari), filtr tugmachalari, yopilgan kun bo'yicha ro'yxat (Calc.yopilganArxiv).
+  // Tanlangan oy va filtr xotirada (arxivHolati): qarz tafsilotidan qaytganda saqlanadi, Qarzlar sahifasidan qayta ochilganda tozalanadi.
   function yopilganQarzlarEkrani() {
-    var bloklar = [orqagaTugmasi(), el('h1', 'Yopilgan qarzlar')];
-    var g = Calc.qarzlarShaxsBoyicha(malumot.qarzlar, Calc.bugun());
-    if (!g.yopilgan.length) {
+    var bugun = Calc.bugun();
+    if (!arxivHolati.oy || arxivHolati.oy > bugun.slice(0, 7)) arxivHolati.oy = bugun.slice(0, 7);
+    var a = Calc.yopilganArxiv(malumot.qarzlar, arxivHolati.oy, arxivHolati.filtr);
+    function qaytaChiz() { chizish(yopilganQarzlarEkrani(), true); }
+    var bloklar = [];
+
+    var bosh = el('div', undefined, 'arxiv-bosh');
+    bosh.appendChild(belgiTugmasiIkon('chevron-left', 'Orqaga', orqaga, 'arxiv-orqaga'));
+    bosh.appendChild(el('h1', 'Yopilgan qarzlar'));
+    bloklar.push(bosh);
+
+    var k = el('section', undefined, 'arxiv-karta');
+    k.setAttribute('aria-label', 'Tanlangan oyda yopilgan qarzlar');
+    var oyQator = el('div', undefined, 'arxiv-oy');
+    [[-1, 'chevron-left', 'Oldingi oy', 'oldingi'], [1, 'chevron-right', 'Keyingi oy', 'keyingi']].forEach(function (x, i) {
+      var kelasi = Calc.arxivOySur(arxivHolati.oy, x[0], bugun);
+      var b = belgiTugmasiIkon(x[1], x[2], function () { if (kelasi) { arxivHolati.oy = kelasi; qaytaChiz(); } }, 'arxiv-oy-tugma');
+      b.setAttribute('data-oy', x[3]);
+      b.disabled = !kelasi;
+      if (i === 1) { var nom = el('div', Calc.arxivOyNomi(arxivHolati.oy), 'arxiv-oy-nom'); nom.setAttribute('aria-live', 'polite'); oyQator.appendChild(nom); }
+      oyQator.appendChild(b);
+    });
+    k.appendChild(oyQator);
+    k.appendChild(el('div', 'Qaytarildi', 'arxiv-karta-nom'));
+    k.appendChild(sigRaqam(Calc.sumFormat(a.jami.summa), a.jami.summa, false, 'arxiv-karta-summa'));
+    var kq = el('div', undefined, 'arxiv-karta-qator');
+    kq.appendChild(el('span', a.jami.soni + ' ta qarz yopildi', 'arxiv-karta-soni'));
+    kq.appendChild(el('span', a.jami.muddatida + ' tasi muddatida', 'arxiv-karta-muddatida'));
+    k.appendChild(kq);
+    bloklar.push(k);
+
+    var fq = el('div', undefined, 'qarz-chip-qator arxiv-filtr');
+    fq.setAttribute('role', 'group');
+    fq.setAttribute('aria-label', 'Qarz turi');
+    [['hammasi', 'Hammasi'], ['oldim', 'Olingan'], ['berdim', 'Berilgan']].forEach(function (c) {
+      var b = tugma(undefined, 'qarz-chip', function () { arxivHolati.filtr = c[0]; qaytaChiz(); });
+      b.setAttribute('aria-pressed', String(arxivHolati.filtr === c[0]));
+      b.setAttribute('data-filtr', c[0]);
+      b.appendChild(el('span', c[1], 'qarz-chip-ich'));
+      fq.appendChild(b);
+    });
+    bloklar.push(fq);
+
+    if (!a.kunlar.length) {
       var bos = karta();
-      bos.appendChild(el('p', 'Yopilgan qarzlar yo\'q.', 'xira'));
+      bos.classList.add('arxiv-bos');
+      bos.appendChild(el('p', a.jami.soni ? 'Bu filtr bo\'yicha yopilgan qarz yo\'q.' : 'Bu oyda yopilgan qarz yo\'q.', 'xira'));
       bloklar.push(bos);
     }
-    var det = g.yopilgan.length ? karta() : null;
-    g.yopilgan.forEach(function (q) {
-      var r = tugma(undefined, 'yozuv qarz-qator', function () { ochish(function () { return qarzEkrani(q.id); }, false); });
-      r.setAttribute('data-shaxs', q.shaxs);
-      var chap = el('div', undefined, 'yozuv-chap');
-      chap.appendChild(el('div', q.shaxs, 'yozuv-nom'));
-      chap.appendChild(el('div', YONALISH_NOMI[q.yonalish] + ' · ' + Calc.sanaKorsat(q.sana) + ' · ✓ Yopilgan', 'yozuv-izoh'));
-      r.appendChild(chap);
-      r.appendChild(el('div', Calc.sumFormat(q.summa), 'yozuv-summa'));
-      det.appendChild(r);
+    a.kunlar.forEach(function (kun) {
+      var g = el('section', undefined, 'arxiv-kun');
+      g.setAttribute('data-sana', kun.sana);
+      var gb = el('div', undefined, 'arxiv-kun-bosh');
+      gb.appendChild(el('h2', Calc.arxivKunSarlavhasi(kun.sana, bugun), 'arxiv-kun-nom'));
+      gb.appendChild(el('span', Calc.sumFormat(kun.summa), 'arxiv-kun-summa'));
+      g.appendChild(gb);
+      var kk = karta();
+      kk.classList.add('arxiv-royxat');
+      kun.bloklar.forEach(function (bl) {
+        if (bl.tur === 'qator') { kk.appendChild(arxivQatori(bl.qator, bugun)); return; }
+        var ug = el('div', undefined, 'arxiv-umumiy');
+        ug.appendChild(el('div', 'Umumiy to\'lov · ' + bl.shaxs + ' · ' + bl.qatorlar.length + ' ta', 'arxiv-umumiy-bosh'));
+        bl.qatorlar.slice(0, 2).forEach(function (r) { ug.appendChild(arxivQatori(r, bugun)); });
+        if (bl.qatorlar.length > 2) {
+          var yashirin = el('div', undefined, 'arxiv-umumiy-qolgan');
+          yashirin.hidden = true;
+          bl.qatorlar.slice(2).forEach(function (r) { yashirin.appendChild(arxivQatori(r, bugun)); });
+          var yana = tugma('+ yana ' + (bl.qatorlar.length - 2) + ' ta qarz', 'matn-tugma arxiv-yana', function () { yashirin.hidden = false; yana.remove(); });
+          ug.appendChild(yana);
+          ug.appendChild(yashirin);
+        }
+        kk.appendChild(ug);
+      });
+      g.appendChild(kk);
+      bloklar.push(g);
     });
-    if (det) bloklar.push(det);
     return bloklar;
+  }
+  // Arxiv qatori: avatar, ism, "Olingan: 2-okt" / "Berilgan · 1-noy" (qarz sanasi), summa (berilgan — yashil, "+"), o'ngda muddat belgisi
+  function arxivQatori(r, bugun) {
+    var q = r.qarz, berdim = q.yonalish === 'berdim';
+    var b = tugma(undefined, 'yozuv qarz-qator arxiv-qator', function () { ochish(function () { return qarzEkrani(q.id); }, false); });
+    b.setAttribute('data-shaxs', q.shaxs);
+    b.setAttribute('data-id', q.id);
+    b.appendChild(odamAvatari(q.shaxs, 36));
+    var chap = el('div', undefined, 'arxiv-qator-chap');
+    chap.appendChild(el('div', q.shaxs, 'arxiv-ism'));
+    chap.appendChild(el('div', (berdim ? 'Berilgan · ' : 'Olingan: ') + Calc.muddatTugmaNomi(q.sana, bugun), 'arxiv-sana'));
+    b.appendChild(chap);
+    var ong = el('div', undefined, 'arxiv-qator-ong');
+    ong.appendChild(el('div', (berdim ? '+' : '') + Calc.sumFormat(q.summa), 'arxiv-summa' + (berdim ? ' plus' : '')));
+    var h = r.holat;
+    ong.appendChild(el('span', h.tur === 'muddatida' ? 'muddatida' : h.tur === 'kech' ? h.kun + ' kun kechikdi' : 'muddatsiz', 'arxiv-belgi ' + h.tur));
+    b.appendChild(ong);
+    b.setAttribute('aria-label', q.shaxs + ', ' + (berdim ? 'berilgan' : 'olingan') + ' ' + Calc.sumFormat(q.summa) + ', ' + ong.lastChild.textContent);
+    return b;
+  }
+  // Ikonli dumaloq tugma (Ikonlar to'plamidan)
+  function belgiTugmasiIkon(ikon, ariya, bosilganda, klass) {
+    var b = tugma(undefined, 'belgi-tugma' + (klass ? ' ' + klass : ''), bosilganda);
+    b.setAttribute('aria-label', ariya);
+    b.appendChild(Ikonlar.chiz(ikon, 22));
+    return b;
   }
 
   function qarzEkrani(id) {

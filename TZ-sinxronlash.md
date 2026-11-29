@@ -2117,3 +2117,40 @@ Kishining ichki sahifasida bitta summa bilan shu kishidan olingan bir nechta qar
 - "Oyna" alohida ekran sifatida ochiladi (oddiy to'lov shakli kabi), pastdan chiquvchi oyna emas.
 - Hisob tanlovi qo'shildi: to'lovga hisob kerak (oddiy qaytarishdagidek).
 - To'lov sanasi va vaqti — saqlash payti (alohida tanlov yo'q).
+
+## 61. Qarzlar arxivi: yangi ko'rinish (0.64.0)
+
+Qarzlar sahifasidagi arxiv belgisi ochadigan "Yopilgan qarzlar" ekrani yangi dizaynga o'tkazildi. **Server va sxema o'zgarmaydi** (yangi maydon yo'q): hamma narsa mavjud `qarz.summa`, `sana`, `muddat`, `yonalish`, `shaxs` va `qarz.tolovlar` dan hisoblanadi. Boshqa sahifalar o'zgarmadi.
+
+### 61.1. Ekran
+- Sarlavha "Yopilgan qarzlar", chapda dumaloq orqaga tugmasi (`chevron-left`, 44 px, `aria-label` "Orqaga").
+- Yashil karta (`#0f8b6d` — "Qarz qo'shish" tugmasining yorug' rejimdagi yashili; ikkala rejimda bir xil, matn oq): "‹ Noyabr 2026 ›" oy tanlagich (bugungi oydan keyingiga o'tib bo'lmaydi: "›" o'chiq), "Qaytarildi X so'm", "N ta qarz yopildi", "M tasi muddatida".
+- Karta ostida filtr tugmachalari: Hammasi / Olingan / Berilgan (mavjud `qarz-chip` uslubi; tanlangani yashil fonda).
+- Ro'yxat qarz yopilgan kuni bo'yicha guruhlanadi, yangisi tepada. Guruh sarlavhasi "29-noyabr, yakshanba" (boshqa yilda yil bilan), o'ngida o'sha kungi jami summa (yashil).
+- Bitta umumiy to'lov (60-band) bilan yopilgan 2+ qarz ichki guruh: och yashil sarlavha "Umumiy to'lov · <kishi> · N ta". 2 tadan ko'p bo'lsa, birinchi 2 tasi ko'rinadi, qolganlari "+ yana N ta qarz" tugmasi ostida yig'ilgan (bosilsa ochiladi).
+- Qator: dumaloq harfli avatar (`Calc.odamRangi` — Qarzlar sahifasidagi rang), ism, "Olingan: 2-okt" yoki "Berilgan · 1-noy" (qarz olingan/berilgan sana), summa (berilgan qarz — yashil, "+" bilan). O'ngda belgi: "muddatida" (yashil), "N kun kechikdi" (qizil), "muddatsiz" (kulrang). Qator bosilsa qarz tafsiloti ochiladi (avvalgidek).
+- Bo'sh holat: "Bu oyda yopilgan qarz yo'q." yoki "Bu filtr bo'yicha yopilgan qarz yo'q."
+- Tanlangan oy va filtr faqat xotirada: qarz tafsilotidan qaytganda saqlanadi, Qarzlar sahifasidan qayta ochilganda joriy oy va "Hammasi".
+
+### 61.2. Hisob (sof funksiyalar, `calc.js`)
+- **Yopilgan sana** (`Calc.qarzniYopganTolov`, `qarzYopilganSana`): o'chirilmagan to'lovlar sana+vaqt (teng bo'lsa id) tartibida yig'ilib, qarz summasiga yetgan to'lovning sanasi. Yopilganlik avvalgidek `Calc.qarzYopilganmi` (to'lovlardan, 51.4).
+- **Muddat belgisi** (`Calc.arxivMuddatHolati`): muddat yo'q — muddatsiz; yopilgan sana ≤ muddat — muddatida (muddat kuni ham); aks holda farq kunlarda — "N kun kechikdi".
+- **Oy kartasi** (`Calc.yopilganArxiv(qarzlar, oy, filtr).jami`): shu oyda yopilgan BARCHA qarzlar (filtrga bog'liq emas): summa — qarzlarning to'liq summasi (olingan va berilgan birga), soni, muddatida soni.
+- **Umumiy to'lov guruhi:** 60.4 ga ko'ra "umumiy to'lov" belgisi saqlanmaydi, shuning uchun aniqlash belgilari: olingan qarz, bir kishi (`odamKaliti`), yopgan to'lovlari bir xil sana, vaqt (daqiqa) va hisobda, kamida 2 ta.
+- **Tartib:** kun ichida yopilgan vaqt bo'yicha yangisi tepada, teng bo'lsa qarz sanasi yangisi; guruh birinchi a'zosi turgan joyda chiqadi.
+
+### 61.3. Sinov
+- `tests.html?faqat=qarzlar arxivi` (7): yopgan to'lov (o'chirilgan to'lov hisobga olinmaydi, sana tartibi), muddat belgisi, oy tanlagich kelajakka o'tmaydi, oy/kun nomlari, oy jamlari va filtr, kun guruhlari va summasi, umumiy to'lov guruhi (boshqa kishi/boshqa hisob/bitta qarz — guruh emas), kiritilgan massiv o'zgarmaydi, ui.js va uslub. To'liq `tests.html` 794 / 794 (eski kod testlaridagi versiya `0\.63\.0` → `0\.64\.0`).
+- `tools/qarz-arxiv-brauzer-sinovi.js`: haqiqiy ilova, uydirma ismlar, 360 px yorug'/qorong'i (40 tekshiruv): sarlavha, karta raqamlari va ranglari, "›" o'chiq, filtrlar, guruh va "+ yana", qatorlar matni va belgilari, tugmalar ≥ 44 px, gorizontal surilish yo'q, qarzga kirib qaytganda oy saqlanishi, qayta ochilganda joriy oy.
+- `tools/tolov-brauzer-sinovi.js` yangi ekranga moslandi (qarz yopilgan oyga orqaga o'tadi), 74 tekshiruv o'tdi; `tools/umumiy-tolov-brauzer-sinovi.js` o'zgarmay o'tdi.
+- **Tekshirilmagan:** haqiqiy telefon.
+
+### 61.4. Qabul qilingan taxminlar
+- Ichki guruh sarlavhasidagi nom ("Tez karta") — kishi (qarz beruvchi) nomi, hisob nomi emas.
+- Karta raqamlari filtrga bog'liq emas (karta filtrdan yuqorida), olingan va berilgan qarzlar birga qo'shiladi.
+- "Qaytarildi" summasi — yopilgan qarzlarning to'liq summasi (oldingi oylarda qisman qaytarilgan qismi ham).
+- "Muddatida" — muddati bor va muddat kunigacha yopilgan qarzlar; muddatsizlar bu songa kirmaydi.
+- Orqaga oylar cheklanmagan (bo'sh oyda bo'sh holat matni).
+- Qator matnlari topshiriqdagidek: olinganda "Olingan: ", berilganda "Berilgan · ".
+- Ekran ochilganda joriy oy tanlanadi (oxirgi yopilgan oy emas).
+- Bir daqiqada bir kishiga, bir hisobdan qo'lda alohida yozilgan ikki to'lov ham "umumiy to'lov" bo'lib ko'rinishi mumkin (ma'lumotda farqlash belgisi yo'q).

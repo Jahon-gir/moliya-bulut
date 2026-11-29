@@ -1822,3 +1822,39 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .umumiy-holat { flex: 0 0 auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .umumiy-tolov .asosiy-tugma { width: 100%; margin-top: 12px; }
 .umumiy-tolov .asosiy-tugma:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Qarzlar arxivi: yangi ko'rinish (61-band). Yashil karta — "Qarz qo'shish" tugmasining yorug' rejimdagi yashili, ikkala rejimda bir xil (oq matn o'qilishi uchun) */
+.arxiv-bosh { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.arxiv-bosh h1 { margin: 0; font-size: 22px; }
+.arxiv-orqaga { color: var(--asosiy); }
+.arxiv-karta { margin: 0 0 12px; padding: 12px 16px 16px; color: #fff; background: #0f8b6d; border-radius: 16px; }
+.arxiv-oy { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.arxiv-oy-nom { flex: 1; text-align: center; font-size: 16px; font-weight: 700; }
+.arxiv-oy-tugma { color: #fff; background: rgba(255, 255, 255, .16); border-color: transparent; }
+.arxiv-oy-tugma:disabled { opacity: .35; cursor: not-allowed; }
+.arxiv-oy-tugma:focus-visible { outline-color: #fff; }
+.arxiv-karta-nom { font-size: 14px; opacity: .9; }
+.arxiv-karta-summa { font-size: 28px; font-weight: 800; line-height: 1.2; }
+.arxiv-karta-qator { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.arxiv-filtr { margin-bottom: 8px; }
+.arxiv-kun { margin-bottom: 12px; }
+.arxiv-kun-bosh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 2px 6px; }
+.arxiv-kun-nom { margin: 0; font-size: 14px; font-weight: 600; color: var(--xira); }
+.arxiv-kun-summa { flex: none; font-size: 14px; font-weight: 700; color: var(--daromad); }
+.arxiv-royxat { padding-top: 4px; padding-bottom: 4px; }
+.arxiv-qator { align-items: center; gap: 10px; min-height: 60px; }
+.arxiv-qator-chap { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.arxiv-ism { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arxiv-sana { font-size: 13px; color: var(--xira); }
+.arxiv-qator-ong { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; max-width: 52%; }
+.arxiv-summa { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.arxiv-summa.plus { color: var(--daromad); }
+.arxiv-belgi { padding: 1px 8px; font-size: 12px; font-weight: 700; border-radius: 10px; white-space: nowrap; }
+.arxiv-belgi.muddatida { color: var(--text-success); background: var(--bg-success); }
+.arxiv-belgi.kech { color: var(--xarajat); background: rgba(229, 72, 61, .14); }
+.arxiv-belgi.muddatsiz { color: var(--xira); background: var(--chiziq); }
+.arxiv-umumiy { margin: 6px 0; border: 1px solid var(--chiziq); border-radius: 12px; overflow: hidden; }
+.arxiv-umumiy-bosh { padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--text-success); background: var(--bg-success); }
+.arxiv-umumiy .arxiv-qator { padding-left: 12px; padding-right: 12px; }
+.arxiv-umumiy .arxiv-qator:first-of-type { border-top: 0; }
+.arxiv-yana { display: block; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; border-top: 1px solid var(--chiziq); }

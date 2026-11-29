@@ -4087,7 +4087,7 @@
   // Qarzlar ekrani holati (45-band): xotirada, localStorage'ga yozilmaydi. tur — Berilgan/Olingan; tab almashsa filtr va qidiruv tiklanadi.
   var qarzHolati = { tur: 'berdim', filtr: 'hammasi', qidiruv: '', qidiruvOchiq: false };
   var muddatTanlov = null;   // "Muddatgacha jami" kartasida tanlangan tugma (sana yoki 'hammasi'); faqat xotirada, Qarzlar bo'limiga kirilganda tozalanadi (58-band)
-  var arxivHolati = { oy: null, filtr: 'hammasi' };   // "Yopilgan qarzlar" (61-band): tanlangan oy ('YYYY-MM') va filtr; faqat xotirada
+  var arxivHolati = { oy: null, filtr: 'hammasi', ochiq: {} };   // "Yopilgan qarzlar" (61-band): tanlangan oy ('YYYY-MM') va filtr; faqat xotirada
   var odamMuddatTanlov = null;   // kishi sahifasidagi kartada tanlangan sana (59-band); faqat xotirada, kishi sahifasi ochilganda tozalanadi
 
   // Odam avatari: ism bosh harfi, rangi ismdan barqaror (Calc.odamRangi), oq harf
@@ -4242,7 +4242,7 @@
 
   function qarzlarBolimi() {
     var bloklar = [], bugun = Calc.bugun(), jami = Calc.qarzlarJami(malumot.qarzlar), g = Calc.qarzlarShaxsBoyicha(malumot.qarzlar, bugun);
-    bloklar.push(stickyBosh('Qarzlar', [belgiTugmasi('arxiv', 'Yopilgan qarzlar (arxiv): ' + g.yopilgan.length + ' ta', function () { arxivHolati = { oy: null, filtr: 'hammasi' }; ochish(yopilganQarzlarEkrani, false); }, 'arxiv-tugma')]));
+    bloklar.push(stickyBosh('Qarzlar', [belgiTugmasi('arxiv', 'Yopilgan qarzlar (arxiv): ' + g.yopilgan.length + ' ta', function () { arxivHolati = { oy: null, filtr: 'hammasi', ochiq: {} }; ochish(yopilganQarzlarEkrani, false); }, 'arxiv-tugma')]));
     var muddatK = muddatgachaKarta();
     if (muddatK) bloklar.push(muddatK);
 
@@ -4495,7 +4495,7 @@
     bloklar.push(bosh);
 
     var k = el('section', undefined, 'arxiv-karta');
-    k.setAttribute('aria-label', 'Tanlangan oyda yopilgan qarzlar');
+    k.setAttribute('aria-label', 'Tanlangan oyda yopilgan qarzlar (tanlangan filtr bo\'yicha)');
     var oyQator = el('div', undefined, 'arxiv-oy');
     [[-1, 'chevron-left', 'Oldingi oy', 'oldingi'], [1, 'chevron-right', 'Keyingi oy', 'keyingi']].forEach(function (x, i) {
       var kelasi = Calc.arxivOySur(arxivHolati.oy, x[0], bugun);
@@ -4561,24 +4561,74 @@
     });
     return bloklar;
   }
-  // Arxiv qatori: avatar, ism, "Olingan: 2-okt" / "Berilgan · 1-noy" (qarz sanasi), summa (berilgan — yashil, "+"), o'ngda muddat belgisi
+  // Arxiv qatori: avatar, ism, "Olingan · 2-okt" / "Berilgan · 1-noy" (qarz sanasi), summa (berilgan — yashil, "+"), o'ngda muddat belgisi.
+  // Qator bosilsa ostida tarix va "Qayta ochish" ochiladi, qayta bosilsa yopiladi (62-band). Ochiq qatorlar arxivHolati.ochiq da (xotirada).
   function arxivQatori(r, bugun) {
     var q = r.qarz, berdim = q.yonalish === 'berdim';
-    var b = tugma(undefined, 'yozuv qarz-qator arxiv-qator', function () { ochish(function () { return qarzEkrani(q.id); }, false); });
+    var quti = el('div', undefined, 'arxiv-element');
+    var panel = arxivTarixPaneli(q, bugun);
+    panel.id = 'arxiv-tarix-' + q.id;
+    var b = tugma(undefined, 'yozuv qarz-qator arxiv-qator', function () {
+      var ochiq = panel.hidden;
+      panel.hidden = !ochiq;
+      b.setAttribute('aria-expanded', String(ochiq));
+      if (ochiq) arxivHolati.ochiq[q.id] = true; else delete arxivHolati.ochiq[q.id];
+    });
     b.setAttribute('data-shaxs', q.shaxs);
     b.setAttribute('data-id', q.id);
+    b.setAttribute('aria-controls', panel.id);
     b.appendChild(odamAvatari(q.shaxs, 36));
     var chap = el('div', undefined, 'arxiv-qator-chap');
     chap.appendChild(el('div', q.shaxs, 'arxiv-ism'));
-    chap.appendChild(el('div', (berdim ? 'Berilgan · ' : 'Olingan: ') + Calc.muddatTugmaNomi(q.sana, bugun), 'arxiv-sana'));
+    chap.appendChild(el('div', (berdim ? 'Berilgan · ' : 'Olingan · ') + Calc.muddatTugmaNomi(q.sana, bugun), 'arxiv-sana'));
     b.appendChild(chap);
     var ong = el('div', undefined, 'arxiv-qator-ong');
     ong.appendChild(el('div', (berdim ? '+' : '') + Calc.sumFormat(q.summa), 'arxiv-summa' + (berdim ? ' plus' : '')));
     var h = r.holat;
     ong.appendChild(el('span', h.tur === 'muddatida' ? 'muddatida' : h.tur === 'kech' ? h.kun + ' kun kechikdi' : 'muddatsiz', 'arxiv-belgi ' + h.tur));
     b.appendChild(ong);
-    b.setAttribute('aria-label', q.shaxs + ', ' + (berdim ? 'berilgan' : 'olingan') + ' ' + Calc.sumFormat(q.summa) + ', ' + ong.lastChild.textContent);
-    return b;
+    b.setAttribute('aria-label', q.shaxs + ', ' + (berdim ? 'berilgan' : 'olingan') + ' ' + Calc.sumFormat(q.summa) + ', ' + ong.lastChild.textContent + '. Tarixni ochish');
+    var ochiqmi = !!arxivHolati.ochiq[q.id];
+    panel.hidden = !ochiqmi;
+    b.setAttribute('aria-expanded', String(ochiqmi));
+    quti.appendChild(b);
+    quti.appendChild(panel);
+    return quti;
+  }
+  // Tarix (Calc.arxivTarixi): chapda och yashil chiziq; "2-okt · olindi  1 200 000", "10-noy · to'landi  −400 000", "Muddat: 26-noy"; ostida "Qayta ochish"
+  var ARXIV_TARIX_NOMI = { olindi: 'olindi', berildi: 'berildi', tolov: 'to\'landi', umumiy: 'umumiy to\'lov' };
+  function arxivTarixPaneli(q, bugun) {
+    var p = el('div', undefined, 'arxiv-tarix');
+    var ro = el('ol', undefined, 'arxiv-tarix-royxat');
+    Calc.arxivTarixi(malumot.qarzlar, q).forEach(function (x) {
+      var li = el('li', undefined, 'arxiv-tarix-qator ' + x.tur);
+      if (x.tur === 'muddat') { li.appendChild(el('span', 'Muddat: ' + Calc.muddatTugmaNomi(x.sana, bugun), 'arxiv-tarix-matn')); ro.appendChild(li); return; }
+      li.appendChild(el('span', Calc.muddatTugmaNomi(x.sana, bugun) + ' · ' + ARXIV_TARIX_NOMI[x.tur], 'arxiv-tarix-matn'));
+      li.appendChild(el('span', (x.tur === 'olindi' || x.tur === 'berildi' ? '' : '−') + raqam(x.summa), 'arxiv-tarix-summa'));
+      ro.appendChild(li);
+    });
+    p.appendChild(ro);
+    var t = tugma('Qayta ochish', 'arxiv-qayta-ochish', function () { qarzQaytaOchishTasdigi(q.id); });
+    t.setAttribute('data-id', q.id);
+    p.appendChild(t);
+    return p;
+  }
+  // "Qayta ochish" (62-band): ilovaning tasdiq oynasi (pastkiOyna). Tasdiqlansa qarzni YOPGAN to'lov (Calc.qarzniYopganTolov) mavjud
+  // "to'lovni bekor qilish" yo'li bilan mantiqiy o'chiriladi: umumiy to'lovda faqat shu qarzning to'lov qatori, hisob qoldig'i va sinxron avvalgidek.
+  function qarzQaytaOchishTasdigi(qarzId) {
+    var q = qarzniOl(qarzId), t = q && Calc.qarzniYopganTolov(q);
+    if (!t) { qisqaXabar('Bu qarzni qayta ochib bo\'lmaydi'); return; }
+    pastkiOyna('Qarz qayta ochilsinmi?', function (oyna, yop) {
+      oyna.appendChild(el('p', 'Oxirgi to\'lov bekor qilinadi.', 'tolov-tasdiq-matn'));
+      oyna.appendChild(el('p', Calc.sanaKorsat(t.sana) + ' · ' + Calc.sumFormat(t.summa) + ' · ' + tolovHisobMatni(t.hisob_id), 'xira tolov-oyna-qator'));
+      var qator = el('div', undefined, 'manfiy-tugmalar');
+      var yoq = tugma('Yo\'q', 'ikkinchi-tugma', function () { yop(); });
+      yoq.id = 'qayta-ochish-yoq';
+      var ha = tugma('Ha, qayta ochish', 'qizil-tugma', function () { yop(false); delete arxivHolati.ochiq[qarzId]; tolovniBekorQilish(qarzId, t.id, false, 'Qarz qayta ochildi'); });
+      ha.id = 'qayta-ochish-ha';
+      qator.appendChild(yoq); qator.appendChild(ha);
+      oyna.appendChild(qator);
+    });
   }
   // Ikonli dumaloq tugma (Ikonlar to'plamidan)
   function belgiTugmasiIkon(ikon, ariya, bosilganda, klass) {
@@ -4974,12 +5024,13 @@
 
   // To'lovni MANTIQIY o'chiradi (qarz saqlanganda to'lov deleted = true bo'ladi, qator o'chmaydi) va 10 soniya "Bekor qilish" beradi.
   // §50 (manfiy qoldiq) bu yerda tekshirilmaydi. Qarz komissiyasiga tegilmaydi. formadan — tahrir shaklidan chaqirilsa, ro'yxatga qaytiladi.
-  function tolovniBekorQilish(qarzId, tolovId, formadan) {
+  // xabar — toast matni (62-band "Qayta ochish" uchun 'Qarz qayta ochildi'), bo'lmasa 'To\'lov bekor qilindi'
+  function tolovniBekorQilish(qarzId, tolovId, formadan, xabar) {
     var q = qarzniOl(qarzId), t = q && q.tolovlar.filter(function (x) { return x.id === tolovId; })[0];
     if (!t) return;
     qarzniSaqlash(Calc.tolovniBekorQil(q, tolovId)).then(function () {
       if (formadan) orqaga(); else yangilash();
-      qisqaXabar('To\'lov bekor qilindi', { nom: 'Bekor qilish', fn: function () {
+      qisqaXabar(xabar || 'To\'lov bekor qilindi', { nom: 'Bekor qilish', fn: function () {
         var joriy = qarzniOl(qarzId), qaytgan = joriy && Calc.tolovniQaytar(joriy, t);
         if (!qaytgan) { qisqaXabar(joriy ? 'Qaytarib bo\'lmadi: to\'lovlar yig\'indisi qarzdan oshib ketadi' : 'Qarz topilmadi'); return; }
         qarzniSaqlash(qaytgan).then(function () { qisqaXabar('To\'lov qaytarildi'); yangilash(); });

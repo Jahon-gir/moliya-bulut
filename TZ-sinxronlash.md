@@ -2128,14 +2128,14 @@ Qarzlar sahifasidagi arxiv belgisi ochadigan "Yopilgan qarzlar" ekrani yangi diz
 - Karta ostida filtr tugmachalari: Hammasi / Olingan / Berilgan (mavjud `qarz-chip` uslubi; tanlangani yashil fonda).
 - Ro'yxat qarz yopilgan kuni bo'yicha guruhlanadi, yangisi tepada. Guruh sarlavhasi "29-noyabr, yakshanba" (boshqa yilda yil bilan), o'ngida o'sha kungi jami summa (yashil).
 - Bitta umumiy to'lov (60-band) bilan yopilgan 2+ qarz ichki guruh: och yashil sarlavha "Umumiy to'lov · <kishi> · N ta". 2 tadan ko'p bo'lsa, birinchi 2 tasi ko'rinadi, qolganlari "+ yana N ta qarz" tugmasi ostida yig'ilgan (bosilsa ochiladi).
-- Qator: dumaloq harfli avatar (`Calc.odamRangi` — Qarzlar sahifasidagi rang), ism, "Olingan: 2-okt" yoki "Berilgan · 1-noy" (qarz olingan/berilgan sana), summa (berilgan qarz — yashil, "+" bilan). O'ngda belgi: "muddatida" (yashil), "N kun kechikdi" (qizil), "muddatsiz" (kulrang). Qator bosilsa qarz tafsiloti ochiladi (avvalgidek).
+- Qator: dumaloq harfli avatar (`Calc.odamRangi` — Qarzlar sahifasidagi rang), ism, "Olingan · 2-okt" yoki "Berilgan · 1-noy" (qarz olingan/berilgan sana; 0.65.0 dan matn bir xil, avval "Olingan: " edi), summa (berilgan qarz — yashil, "+" bilan). O'ngda belgi: "muddatida" (yashil), "N kun kechikdi" (qizil), "muddatsiz" (kulrang). Qator bosilsa ostida tarix va "Qayta ochish" ochiladi (62-band; 0.64.0 da qarz tafsiloti ochilardi).
 - Bo'sh holat: "Bu oyda yopilgan qarz yo'q." yoki "Bu filtr bo'yicha yopilgan qarz yo'q."
 - Tanlangan oy va filtr faqat xotirada: qarz tafsilotidan qaytganda saqlanadi, Qarzlar sahifasidan qayta ochilganda joriy oy va "Hammasi".
 
 ### 61.2. Hisob (sof funksiyalar, `calc.js`)
 - **Yopilgan sana** (`Calc.qarzniYopganTolov`, `qarzYopilganSana`): o'chirilmagan to'lovlar sana+vaqt (teng bo'lsa id) tartibida yig'ilib, qarz summasiga yetgan to'lovning sanasi. Yopilganlik avvalgidek `Calc.qarzYopilganmi` (to'lovlardan, 51.4).
 - **Muddat belgisi** (`Calc.arxivMuddatHolati`): muddat yo'q — muddatsiz; yopilgan sana ≤ muddat — muddatida (muddat kuni ham); aks holda farq kunlarda — "N kun kechikdi".
-- **Oy kartasi** (`Calc.yopilganArxiv(qarzlar, oy, filtr).jami`): shu oyda yopilgan BARCHA qarzlar (filtrga bog'liq emas): summa — qarzlarning to'liq summasi (olingan va berilgan birga), soni, muddatida soni.
+- **Oy kartasi** (`Calc.yopilganArxiv(qarzlar, oy, filtr).jami`): shu oyda yopilgan, **tanlangan filtrga mos** qarzlar (0.65.0 dan; 0.64.0 da filtrga bog'liq emas edi): summa — qarzlarning to'liq summasi ("Hammasi"da olingan va berilgan birga), soni, muddatida soni.
 - **Umumiy to'lov guruhi:** 60.4 ga ko'ra "umumiy to'lov" belgisi saqlanmaydi, shuning uchun aniqlash belgilari: olingan qarz, bir kishi (`odamKaliti`), yopgan to'lovlari bir xil sana, vaqt (daqiqa) va hisobda, kamida 2 ta.
 - **Tartib:** kun ichida yopilgan vaqt bo'yicha yangisi tepada, teng bo'lsa qarz sanasi yangisi; guruh birinchi a'zosi turgan joyda chiqadi.
 
@@ -2147,10 +2147,47 @@ Qarzlar sahifasidagi arxiv belgisi ochadigan "Yopilgan qarzlar" ekrani yangi diz
 
 ### 61.4. Qabul qilingan taxminlar
 - Ichki guruh sarlavhasidagi nom ("Tez karta") — kishi (qarz beruvchi) nomi, hisob nomi emas.
-- Karta raqamlari filtrga bog'liq emas (karta filtrdan yuqorida), olingan va berilgan qarzlar birga qo'shiladi.
+- ~~Karta raqamlari filtrga bog'liq emas~~ — 0.65.0 da bekor qilindi: karta tanlangan filtr bo'yicha hisoblanadi ("Hammasi"da olingan va berilgan birga qo'shiladi).
 - "Qaytarildi" summasi — yopilgan qarzlarning to'liq summasi (oldingi oylarda qisman qaytarilgan qismi ham).
 - "Muddatida" — muddati bor va muddat kunigacha yopilgan qarzlar; muddatsizlar bu songa kirmaydi.
 - Orqaga oylar cheklanmagan (bo'sh oyda bo'sh holat matni).
-- Qator matnlari topshiriqdagidek: olinganda "Olingan: ", berilganda "Berilgan · ".
+- ~~Qator matnlari: olinganda "Olingan: "~~ — 0.65.0 da bir xil qilindi: "Olingan · " va "Berilgan · ".
 - Ekran ochilganda joriy oy tanlanadi (oxirgi yopilgan oy emas).
 - Bir daqiqada bir kishiga, bir hisobdan qo'lda alohida yozilgan ikki to'lov ham "umumiy to'lov" bo'lib ko'rinishi mumkin (ma'lumotda farqlash belgisi yo'q).
+
+### 61.5. Tuzatish (0.65.0)
+- Arxiv qatoridagi matn bir xil: "Olingan · 2-okt" va "Berilgan · 1-noy".
+- Yashil kartadagi raqamlar ("Qaytarildi", "N ta qarz yopildi", "M tasi muddatida") tanlangan filtr (Hammasi / Olingan / Berilgan) bo'yicha hisoblanadi.
+
+## 62. Qarzlar arxivi: tarix va qayta ochish (0.65.0)
+
+"Yopilgan qarzlar" ekranida (61) qator bosilganda uning tarixi va "Qayta ochish" tugmasi chiqadi. **Server va sxema o'zgarmaydi** (yangi maydon yo'q): qayta ochish mavjud "to'lovni bekor qilish" yo'li (51-band) bilan ishlaydi.
+
+### 62.1. Tarix
+- Qator bosilsa ostida ochiladi, qayta bosilsa yopiladi (`aria-expanded`). Ochiq qatorlar faqat xotirada (`arxivHolati.ochiq`): filtr yoki oy almashib ekran qayta chizilsa ochiqligicha qoladi, Qarzlar sahifasidan qayta kirilganda hammasi yopiq.
+- Chapida och yashil chiziq (`--bg-success`, 3 px) bilan vaqt tartibidagi ro'yxat (`Calc.arxivTarixi`):
+  - "2-okt · olindi  1 200 000" (berilgan qarzda "berildi");
+  - har o'chirilmagan qaytarish sana+vaqt tartibida: "10-noy · to'landi  −400 000"; umumiy to'lov qismi bo'lsa "10-noy · umumiy to'lov  −400 000";
+  - oxirida "Muddat: 26-noy" (muddat bo'lsa).
+  - Boshqa yildagi sanaga yil qo'shiladi ("2-okt 2025"). Minus — qarzning kamayishi (olingan va berilgan qarzda bir xil).
+- **Umumiy to'lov qismi** (`Calc.umumiyTolovQismimi`): olingan qarz to'lovi, shu kishidan olingan boshqa o'chirilmagan qarzda bir xil sana, vaqt va hisobli o'chirilmagan to'lov bor (61.2 dagi belgilar; umumiy to'lov belgisi saqlanmaydi, 60.4).
+
+### 62.2. "Qayta ochish"
+- Tarix ostida "Qayta ochish" tugmasi (≥ 44 px, 2 px to'q sariq chegara: yorug'da `#E08A00`, matn `#8A5A00`; qorong'ida `#FFB347`, matn `#FFC857`).
+- Bosilganda ilovaning tasdiq oynasi (`pastkiOyna`, brauzer `confirm` emas): sarlavha "Qarz qayta ochilsinmi?", matn "Oxirgi to'lov bekor qilinadi." va bekor qilinadigan to'lov (sana · summa · hisob); tugmalar "Yo'q" va "Ha, qayta ochish".
+- Tasdiqlansa: shu qarzni YOPGAN to'lov (`Calc.qarzniYopganTolov`: vaqt tartibida yig'indi qarz summasiga yetgan to'lov — odatda eng oxirgisi) mavjud `tolovniBekorQilish` bilan bekor qilinadi: `Calc.tolovniBekorQil` → `qarzniSaqlash` → `Data.saqlash` (to'lov qatori mantiqiy o'chadi, `deleted = true`, `yopilgan` qayta hisoblanadi, sinxron navbatiga tushadi, serverda `qarz_tolovlari.deleted`).
+- Umumiy to'lovda har qarzning to'lovi o'z qatori bo'lgani uchun faqat SHU qarzning qismi o'chadi; guruhning boshqa qarzlari yopiqligicha qoladi.
+- Hisob qoldig'i oddiy to'lovni bekor qilgandagidek tiklanadi (olingan qarz — pul hisobga qaytadi; berilgan qarz — qaytgan pul hisobdan chiqadi). §50 tekshirilmaydi (51-banddagi bekor qilish kabi).
+- Xabar "Qarz qayta ochildi" va 10 soniya "Bekor qilish" (mavjud undo: to'lov qaytadi, qarz yana yopiladi). Qarz arxivdan chiqadi va Qarzlar sahifasidagi faol ro'yxatga qaytadi.
+
+### 62.3. Sinov
+- `tests.html?faqat=qarzlar arxivi` (12): 61-band testlari (karta testi filtrga moslandi) + tarix (tartib, o'chirilgan to'lov yo'q, umumiy to'lov qismi, boshqa kishi, o'chirilgan qarz, berilgan, muddatsiz), qayta ochish (faqat yopgan to'lov, umumiy to'lovning boshqa qarzlari yopiq, olingan/berilganda hisob qoldig'i, arxivdan chiqib faol ro'yxatga qaytish), karta filtr bo'yicha, ui.js va uslub (ilova oynasi, `confirm` yo'q, mavjud bekor qilish yo'li), **sinxron** (soxta server, ikki qurilma: umumiy to'lovli ikki qarzdan biri qayta ochiladi — serverda faqat uning to'lovi deleted, B qurilmada u ochiq, ikkinchisi yopiq). To'liq `tests.html` 799 / 799.
+- `tools/qarz-arxiv-brauzer-sinovi.js` (72 tekshiruv, 360 px yorug'/qorong'i): filtr bo'yicha karta, "Olingan · " matni, tarix ochilishi/yopilishi va matnlari, tugma uslubi, ilova tasdiq oynasi ("Yo'q" hech narsa o'zgartirmaydi), brauzer `confirm` chiqmaydi, bazada to'lov `deleted`, faqat shu qarz sinxron navbatida, Karta A qoldig'i tiklanishi, guruhning boshqa qarzlari tegilmagani, faol ro'yxatga qaytish, qayta chizilganda ochiq tarix saqlanishi.
+- `tools/tolov-brauzer-sinovi.js`: yopilgan qarz tafsiloti endi Tarixdagi qarz amali qatoridan ochiladi (arxiv qatori tarixni ochadi); oldingi xabar ekranda turganda kutish aniqlashtirildi. 76 tekshiruv o'tdi. `tools/umumiy-tolov-brauzer-sinovi.js` 40/40.
+- **Tekshirilmagan:** haqiqiy telefon, haqiqiy Supabase serveri (soxta server bilan tekshirildi).
+
+### 62.4. Qabul qilingan taxminlar
+- "Oxirgi to'lov" — qarzni yopgan to'lov (vaqt tartibida yig'indi summaga yetgan). Odatda bu eng oxirgi to'lov.
+- Berilgan qarz tarixida ham to'lov "to'landi" va "−" bilan yoziladi (qarz kamayishi).
+- Bir vaqtda bir nechta qator ochiq bo'lishi mumkin.
+- Yopilgan qarz tafsiloti (to'lovni tahrirlash, qarzni o'chirish) arxivdan endi to'g'ridan-to'g'ri ochilmaydi; Tarixdagi qarz amali qatoridan yoki qayta ochilgandan keyin Qarzlar ro'yxatidan ochiladi.

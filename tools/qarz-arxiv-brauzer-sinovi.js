@@ -1,4 +1,4 @@
-// Qarzlar arxivi: yangi ko'rinish (TZ-sinxronlash.md 61-band) uchun brauzer sinovi: HAQIQIY ilova, faqat UYDIRMA ma'lumot.
+// Qarzlar arxivi: yangi ko'rinish (TZ-sinxronlash.md 61-band), tarix va qayta ochish (62-band) uchun brauzer sinovi: HAQIQIY ilova, faqat UYDIRMA ma'lumot.
 // Faqat ishlab chiqish vaqtida; ilovaning o'zi uni ishlatmaydi.
 // Ishga tushirish: avval  python3 -m http.server 8000  (repozitoriy papkasida), keyin  node tools/qarz-arxiv-brauzer-sinovi.js [rasmlar_papkasi]
 // (PLAYWRIGHT_MODULE, ILOVA_MANZIL ixtiyoriy). 360 px, yorug' va qorong'i rejim. Xato bo'lsa chiqish kodi 1.
@@ -21,6 +21,8 @@ async function senariy(brauzer, tema) {
   const rasm = (n) => p.screenshot({ path: path.join(RASMLAR, tema + '-' + n + '.png'), fullPage: true });
   const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const bugun = iso(0), oy = bugun.slice(0, 7);
+  const OYQ = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+  const qoldiqA = () => p.evaluate(async () => { const h = (await Data.hammasi('hisoblar')).find((x) => x.nom === 'Karta A'); return Calc.hisobQoldigi(h, (await Data.hammasi('yozuvlar')).filter((y) => !y.deleted), (await Data.hammasi('qarzlar')).filter((q) => !q.deleted).map(Calc.jonliQarz)); });
   // Shu oyda yopilgan qarzlar uchun sanalar: bugun va (oy boshida bo'lmasa) kecha
   const kecha = bugun.slice(8) === '01' ? bugun : iso(-1);
 
@@ -67,7 +69,7 @@ async function senariy(brauzer, tema) {
   teng(h.yana, '+ yana 2 ta qarz', 'yig\'ilgan qatorlar');
   teng(h.korinadi.filter((x) => /Tez Karta/.test(x)).length, 2, 'guruhda 2 tasi ko\'rinadi');
   teng(h.korinadi.some((x) => x === 'Ali Berilgan · 1-noy 2025 +250 000 so\'m 4 kun kechikdi') || h.korinadi.some((x) => /^Ali Berilgan · 1-noy 2025 \+250 000 so'm \d kun kechikdi$/.test(x)), true, 'berilgan qator: yashil +, kech');
-  teng(h.korinadi.some((x) => x === 'Vali Olingan: 1-sen 2025 80 000 so\'m muddatsiz'), true, 'muddatsiz qator');
+  teng(h.korinadi.some((x) => x === 'Vali Olingan · 1-sen 2025 80 000 so\'m muddatsiz'), true, 'muddatsiz qator');
   teng(h.kenglik <= 360, true, 'gorizontal surilish yo\'q');
   const rang = await p.evaluate(() => ({
     karta: getComputedStyle(document.querySelector('.arxiv-karta')).backgroundColor, kartaMatn: getComputedStyle(document.querySelector('.arxiv-karta')).color,
@@ -87,10 +89,52 @@ async function senariy(brauzer, tema) {
   // Filtr
   await p.click('.arxiv-filtr [data-filtr="berdim"]');
   h = await holat();
-  teng([h.filtr[2], h.korinadi.length, h.summa], ['Berilgan*', 1, '1 330 000 so\'m'], 'Berilgan filtri (karta o\'zgarmaydi)');
+  teng([h.filtr[2], h.korinadi.length, h.summa, h.soni, h.muddatida], ['Berilgan*', 1, '250 000 so\'m', '1 ta qarz yopildi', '0 tasi muddatida'], 'Berilgan filtri (karta ham filtr bo\'yicha)');
   await p.click('.arxiv-filtr [data-filtr="oldim"]');
   h = await holat();
   teng(h.korinadi.every((x) => !/^Ali/.test(x)) && h.umumiy.length === 1, true, 'Olingan filtri');
+  teng([h.summa, h.soni, h.muddatida], ['1 080 000 so\'m', '5 ta qarz yopildi', '2 tasi muddatida'], 'Olingan: karta');
+
+  // ======== Tarix va "Qayta ochish" (62-band) ========
+  await p.click('.arxiv-filtr [data-filtr="hammasi"]');
+  let dialog = 0; p.on('dialog', (d) => { dialog++; d.dismiss(); });
+  const qisqaSana = (s) => +s.slice(8) + '-' + OYQ[+s.slice(5, 7) - 1] + (s.slice(0, 4) === bugun.slice(0, 4) ? '' : ' ' + s.slice(0, 4));
+  const qator1 = p.locator('.arxiv-umumiy .arxiv-qator').first();
+  const qid = await qator1.getAttribute('data-id');
+  const qz = await p.evaluate(async (id) => (await Data.hammasi('qarzlar')).find((q) => q.id === id), qid);
+  const panel = () => p.evaluate((id) => { const x = document.getElementById('arxiv-tarix-' + id); return x && !x.hidden ? [...x.querySelectorAll('.arxiv-tarix-qator')].map((l) => l.innerText.replace(/\s+/g, ' ').trim()) : null; }, qid);
+  teng(await panel(), null, 'boshida yopiq');
+  await qator1.click();
+  const kutilgan = ['2-okt 2025 · olindi ' + qz.summa.toLocaleString('ru-RU').replace(/\s/g, ' '), qisqaSana(bugun) + ' · umumiy to\'lov −' + qz.summa.toLocaleString('ru-RU').replace(/\s/g, ' ')].concat(qz.muddat ? ['Muddat: ' + qisqaSana(qz.muddat)] : []);
+  teng(await panel(), kutilgan, 'tarix: olindi, umumiy to\'lov, muddat');
+  teng(await qator1.getAttribute('aria-expanded'), 'true', 'aria-expanded');
+  const tugmaUslub = await p.evaluate((id) => { const b = document.querySelector('.arxiv-qayta-ochish[data-id="' + id + '"]'), c = getComputedStyle(b), l = getComputedStyle(b.previousElementSibling); return [b.textContent, b.getBoundingClientRect().height >= 44, c.borderTopWidth, c.borderTopColor, l.borderLeftWidth]; }, qid);
+  teng(tugmaUslub, ['Qayta ochish', true, '2px', tema === 'dark' ? 'rgb(255, 179, 71)' : 'rgb(224, 138, 0)', '3px'], '"Qayta ochish" to\'q sariq chegara, chap chiziq');
+  await rasm('3-tarix');
+  await qator1.click();
+  teng(await panel(), null, 'qayta bosilsa yopiladi');
+  await qator1.click();
+  const oldinQ = await qoldiqA();
+  // sinxron yoqilgan holatni taqlid qilamiz: navbat faqat shunda yoziladi (serverga ulanmaydi)
+  await p.evaluate(async () => { const s = (await Data.hammasi('sozlamalar')).find((x) => x.kalit === 'sinxron') || { kalit: 'sinxron' }; await Data.saqlash('sozlamalar', Object.assign({}, s, { navbat: true })); });
+  await p.click('.arxiv-qayta-ochish[data-id="' + qid + '"]'); await p.waitForSelector('#qayta-ochish-ha');
+  teng([(await p.textContent('.sheet h2')).trim(), (await p.textContent('.sheet .tolov-tasdiq-matn')).trim()], ['Qarz qayta ochilsinmi?', 'Oxirgi to\'lov bekor qilinadi.'], 'ilova tasdiq oynasi');
+  await rasm('4-tasdiq');
+  await p.click('#qayta-ochish-yoq'); await p.waitForTimeout(100);
+  teng([await p.locator('.sheet-parda').count(), await p.locator('.arxiv-qator[data-id="' + qid + '"]').count()], [0, 1], '"Yo\'q": hech narsa o\'zgarmadi');
+  await p.click('.arxiv-qayta-ochish[data-id="' + qid + '"]'); await p.click('#qayta-ochish-ha'); await p.waitForSelector('.toast-tugma');
+  teng((await p.textContent('.toast')).includes('Qarz qayta ochildi'), true, 'xabar');
+  teng(dialog, 0, 'brauzer confirm chiqmadi');
+  h = await holat();
+  teng([await p.locator('.arxiv-qator[data-id="' + qid + '"]').count(), h.umumiy, h.soni], [0, ['Umumiy to\'lov · Tez Karta · 3 ta'], '5 ta qarz yopildi'], 'arxivdan chiqdi, guruhning boshqalari joyida');
+  const bz = await p.evaluate(async (id) => { const q = (await Data.hammasiniOqish()).qarzlar.find((x) => x.id === id); return [q.tolovlar.length, q.tolovlar.filter((t) => t.deleted === true).length, q.yopilgan, Object.keys((await Data.navbatniOl()).qatorlar.qarzlar || {})]; }, qid);
+  teng(bz, [1, 1, false, [qid]], 'bazada to\'lov deleted = true, qarz ochiq, faqat shu qarz sinxron navbatida');
+  teng((await qoldiqA()) - oldinQ, qz.summa, 'Karta A qoldig\'i tiklandi');
+  const boshqalar = await p.evaluate(async (id) => (await Data.hammasi('qarzlar')).filter((q) => q.shaxs === 'Tez Karta' && q.id !== id).every((q) => Calc.qarzYopilganmi(q) && q.tolovlar.every((t) => t.deleted !== true)), qid);
+  teng(boshqalar, true, 'umumiy to\'lovning boshqa qismlariga tegilmadi');
+  await p.click('.arxiv-orqaga'); await p.waitForSelector('.qarz-tanlov'); await p.click('[data-tanlov="oldim"]');
+  teng(await p.locator('.odam-qator[data-shaxs="Tez Karta"]').count(), 1, 'faol ro\'yxatga qaytdi');
+  await p.click('.arxiv-tugma'); await p.waitForSelector('.arxiv-karta');
   // Qarzga kirib qaytish: oy va filtr saqlanadi
   await p.click('.arxiv-filtr [data-filtr="hammasi"]');
   await p.click('[data-oy="oldingi"]');
@@ -101,10 +145,9 @@ async function senariy(brauzer, tema) {
   teng(await p.locator('.arxiv-qator[data-shaxs="Sardor"]').count(), 1, 'o\'tgan oydagi qarz');
   const oyNom = (await holat()).oy;
   await p.click('.arxiv-qator[data-shaxs="Sardor"]');
-  await p.waitForSelector('.qarz-tafsilot');
-  await p.click('.orqaga-tugma');
-  await p.waitForSelector('.arxiv-karta');
-  teng((await holat()).oy, oyNom, 'qarzdan qaytganda oy saqlanadi');
+  teng(await p.evaluate(() => [...document.querySelectorAll('.arxiv-tarix:not([hidden]) .arxiv-tarix-qator')].map((l) => l.className.split(' ').pop())), ['olindi', 'tolov'], 'muddatsiz: muddat qatori yo\'q, oddiy to\'lov');
+  await p.click('.arxiv-filtr [data-filtr="oldim"]');
+  teng([(await holat()).oy, await p.evaluate(() => !document.querySelector('.arxiv-qator[data-shaxs="Sardor"]').nextElementSibling.hidden)], [oyNom, true], 'qayta chizilganda oy va ochiq tarix saqlanadi');
   await p.click('.arxiv-orqaga');
   await p.waitForSelector('.qarz-tanlov');
   await p.click('.arxiv-tugma'); await p.waitForSelector('.arxiv-karta');

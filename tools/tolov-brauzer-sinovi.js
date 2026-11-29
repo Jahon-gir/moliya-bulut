@@ -53,7 +53,10 @@ async function senariy(brauzer, tema) {
   // ======== 1) Yopilgan qarz: to'lovlar ro'yxati va "⋯" ========
   await yopilganOch();
   teng(await p.locator('.qarz-qator').count(), 1, 'yopilgan ro\'yxatda faqat Bank');
-  await p.click('.qarz-qator[data-shaxs="Bank"]'); await p.waitForSelector('.tolov-qator');
+  // 62-band: arxiv qatori endi tarixni ochadi; yopilgan qarz tafsiloti Tarixdagi qarz amali qatoridan ochiladi
+  await p.click('.qarz-qator[data-shaxs="Bank"]'); teng(await p.locator('.arxiv-tarix:not([hidden]) .arxiv-qayta-ochish').count(), 1, 'arxiv qatori tarixni ochadi');
+  await p.click('[data-bolim="tarix"]'); await p.click('.oy-yorliq[data-oy="2026-10"]');
+  await p.click('.qarz-satr:has-text("Bank")'); await p.waitForSelector('.tolov-qator');
   teng(await qatorlar(), [['03.10.2026 · 11:00', 'Eski karta (arxiv)', '40 000 so\'m'], ['02.10.2026 · 10:00', 'Karta A', '60 000 so\'m']], 'to\'lovlar yangisi tepada; arxivlangan hisob "(arxiv)" bilan');
   teng(await p.evaluate(() => { const r = document.querySelector('.tolov-qator'), d = r.querySelector('.tolov-menyu'), b = d.getBoundingClientRect(), s = getComputedStyle(r.querySelector('.tolov-sana')), h = getComputedStyle(r.querySelector('.tolov-hisob')); return [b.width >= 44 && b.height >= 44, !!d.querySelector('svg'), s.fontSize, h.fontSize, h.color !== s.color, getComputedStyle(r.querySelector('.tolov-summa')).fontWeight >= 700, d.getAttribute('aria-label')]; }),
     [true, true, '14px', '12px', true, true, 'To\'lov amallari: 03.10.2026, 40 000 so\'m'], '"⋯" ≥ 44 px, sana 14 px, hisob 12 px kulrang, summa qalin, aria-label');
@@ -103,7 +106,8 @@ async function senariy(brauzer, tema) {
   await p.click('.arxiv-tugma').catch(() => {}); teng(await p.locator('.qarz-qator[data-shaxs="Bank"]').count(), 0, 'yopilgan ekranda ko\'rinmaydi');
   // undo
   await p.click('[data-bolim="qarzlar"]'); await p.click('[data-tanlov="oldim"]'); await p.click('.odam-qator[data-shaxs="Bank"]'); await p.waitForSelector('.tolov-qator');
-  await p.click('.tolov-qator .tolov-menyu'); await p.click('.tolov-bekor'); await p.click('#tolov-bekor-ha'); await p.waitForSelector('.toast-tugma');
+  await p.click('.tolov-qator .tolov-menyu'); await p.click('.tolov-bekor'); await p.click('#tolov-bekor-ha');
+  await p.waitForFunction(() => !document.querySelector('.tolov-qator'), null, { timeout: 5000 }).catch(() => {});   // oldingi toast hali turgan bo'lishi mumkin
   teng((await qatorlar()).length, 0, 'qolgan to\'lov ham bekor qilindi (qarz to\'liq ochiq)');
   await p.click('.toast-tugma'); await p.waitForTimeout(400);
   teng((await qatorlar()).length, 1, 'undo: to\'lov qaytdi');

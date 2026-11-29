@@ -2034,6 +2034,8 @@ Qarz qo'shilsa, to'lov qo'shilsa/bekor qilinsa, qarz o'chirilsa yoki sinxron ser
 
 ## 59. Qarzlar: kishi sahifasida muddatgacha jami kartasi (0.61.0)
 
+> **0.62.0 dan:** 59.2 dagi YIG'MA hisob va "Hammasi tugmasi yo'q" qoidasi kishi sahifasida **BEKOR QILINDI** — **59.7** ga qarang (sana tugmalari alohida, oxirida "Jami"). Sabab: foydalanuvchi har sana summasini alohida ko'rishni so'radi. Umumiy Qarzlar sahifasidagi karta (58) yig'maligicha qoldi.
+
 Kishining ichki sahifasida (45.4: 2+ ochiq qarzi bor odam ekrani) 58-banddagi binafsha karta: shu kishiga qancha qarzni qaysi sanagacha qaytarishim kerak. Server, sxema va boshqa sahifalar o'zgarmaydi (SQL va qayta joylash kerak emas). Umumiy Qarzlar sahifasidagi karta (58) o'zgarmadi.
 
 ### 59.1. Joylashuv
@@ -2064,3 +2066,14 @@ Kishi sahifasi mavjud yo'l bilan qayta chiziladi (qarz qo'shish/"Yangi qarz", to
 - Karta "Yangi qarz" tugmasidan oldin (ko'rsatkichlar kartasining darhol ostida) qo'yildi.
 - Berilgan qarzlar kishisida karta ko'rsatilmaydi (topshiriq: "shu kishidan olingan").
 - Bitta qarzli kishi uchun alohida sahifa yo'q, shuning uchun karta ham yo'q.
+
+### 59.7. Sana tugmalari alohida va "Jami" tugmasi (0.62.0)
+Server va sxema o'zgarmaydi. 59.1 (joylashuv), 59.3 (ko'rinish) va 59.4 (yangilanish) o'zgarmadi; 59.2 dagi hisob quyidagicha almashdi.
+- **Sana tugmasi ALOHIDA** (`Calc.odamMuddatgachaJami`): faqat muddati AYNAN shu kun bo'lgan qarzlarning qolgan summasi va soni (yig'ma emas). Muddati o'tgan qarzlar o'z sanasidagi tugmada, boshqa tugmalarga qo'shilmaydi. Masalan 30-noyabr: 34 ta, 8 581 760; 31-dekabr: faqat 31-dekabrdagi 8 ta, 6 688 500.
+- **"Jami" tugmasi** (oxirida): shu kishidan olingan hamma MUDDATLI ochiq qarzlar (tugmalardagi summalar yig'indisi). Muddatsiz qarzlar hech qayerga, "Jami" ga ham kirmaydi.
+- **Qisman qaytarish:** avvalgidek qolgan summa.
+- **Yozuv:** sana tanlansa "30-noyabr · 34 ta qarz" ("gacha" so'zisiz; boshqa yilda "15-yanvar 2027", `Calc.muddatKunSarlavhasi`), "Jami" tanlansa "Jami · 42 ta qarz". `aria-label`: "Shu kishidan olingan qarzlar: muddatlar bo'yicha".
+- **Tanlov:** sahifa ochilganda eng yaqin muddat (birinchi tugma); yangilanishda tanlangan sana yoki "Jami" saqlanadi, sana yo'qolsa birinchi tugmaga qaytadi.
+- Umumiy karta bilan bitta chizish funksiyasi (`muddatKartasiniYasash`): oxirgi tugma nomi ("Hammasi"/"Jami") va sana yozuvi parametr bilan beriladi.
+- **Sinov:** `tests.html?faqat=muddatgacha` (7; kishi testlari yangi qoidaga almashtirildi), to'liq `tests.html` 781 / 781; `tools/qarz-odam-muddat-brauzer-sinovi.js` yangilandi (34 tekshiruv: alohida summa, "Jami", qo'shish/qaytarish/o'chirish/sinxron), `tools/qarz-muddat-brauzer-sinovi.js` (umumiy karta, 32) o'zgarmay o'tdi. **Tekshirilmagan:** haqiqiy telefon.
+- **Qabul qilingan taxmin:** "Jami" faqat muddatli qarzlar yig'indisi (kartaning ustidagi "Jami qolgan" esa muddatsizlarni ham o'z ichiga oladi, shuning uchun ular farq qilishi mumkin).

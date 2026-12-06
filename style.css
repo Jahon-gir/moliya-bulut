@@ -1972,3 +1972,50 @@ button.yozuv.vm-kirish { justify-content: flex-start; }
 .vm-qaytish:focus-visible { outline-color: #9cc3ff; }
 /* Faqat ko'rish: yozish tugmalari xira (bosilsa "Vaqt mashinasida yozib bo'lmaydi") */
 .vaqt-mashinasi .nav-qoshish, .vaqt-mashinasi .tez-karta, .vaqt-mashinasi .gap-tugma, .vaqt-mashinasi .yozish-amal { opacity: .4; }
+
+/* ---- Vaqt mashinasi: birma-bir yurish (TZ-sinxronlash.md 68-band) ---- */
+:root { --vm-panel: #E8EEF7; --vm-kirim: #E3F5EC; --vm-chiqim: #FBE7E5; --vm-sariq: #FFF4D1; --vm-sariq-matn: #5c4400; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="yorug"]) { --vm-panel: #1f2a3a; --vm-kirim: #133528; --vm-chiqim: #3a1e1c; --vm-sariq: #3a3110; --vm-sariq-matn: #f5dc8a; }
+}
+:root[data-tema="qorongi"] { --vm-panel: #1f2a3a; --vm-kirim: #133528; --vm-chiqim: #3a1e1c; --vm-sariq: #3a3110; --vm-sariq-matn: #f5dc8a; }
+.vm-tasma:has(+ .vm-panel) { margin-bottom: 0; border-radius: 14px 14px 0 0; }
+.vm-panel { margin: 0 0 12px; padding: 8px 8px 6px; background: var(--vm-panel); border-radius: 0 0 14px 14px; }
+.sticky-bosh .vm-panel { margin-bottom: 0; }
+.vm-panel-tugmalar { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.vm-pt { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--vm-kok); background: var(--karta); border: 1px solid rgba(46, 74, 112, .25); border-radius: 50%; cursor: pointer; }
+.vm-pt:disabled { opacity: .35; cursor: default; }
+.vm-pt[aria-disabled="true"] { opacity: .4; }
+.vm-pt.vm-ijro { width: 56px; height: 56px; color: #fff; background: var(--vm-kok); border-color: var(--vm-kok); }
+.vm-pt.vm-ijro svg { fill: currentColor; }
+.vm-pt:focus-visible { outline: 3px solid var(--vm-kok); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="yorug"]) .vm-pt:not(.vm-ijro) { color: #b9cdea; border-color: rgba(185, 205, 234, .3); } }
+:root[data-tema="qorongi"] .vm-pt:not(.vm-ijro) { color: #b9cdea; border-color: rgba(185, 205, 234, .3); }
+.vm-hisoblagich { margin-top: 4px; text-align: center; font-size: 13px; font-weight: 600; color: var(--xira); }
+.vm-xulosa { margin: 0 0 10px; padding: 10px 12px; font-size: 14px; line-height: 1.35; color: var(--vm-sariq-matn); background: var(--vm-sariq); border-radius: 14px; overflow-wrap: anywhere; }
+.karta.vm-amal { border: 2px solid var(--vm-kok); padding: 12px; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="yorug"]) .karta.vm-amal { border-color: #6f8fbf; } }
+:root[data-tema="qorongi"] .karta.vm-amal { border-color: #6f8fbf; }
+.vm-amal-ust { display: flex; align-items: center; gap: 10px; }
+.vm-otkazma-belgi { width: 40px; height: 40px; color: #fff; background: var(--vm-kok); }
+.vm-amal-matn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vm-amal-nom { font-size: 15px; }
+.vm-amal-izoh { font-size: 13px; color: var(--xira); overflow-wrap: anywhere; }
+.vm-amal-summa { flex: none; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.vm-amal-summa.plus { color: var(--daromad); }
+.vm-amal-summa.minus { color: var(--xarajat); }
+.vm-amal-summa.neytral { color: var(--xira); }
+.vm-oz { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; padding: 8px 10px; font-size: 14px; border-radius: 10px; }
+.vm-oz.kirim { background: var(--vm-kirim); }
+.vm-oz.chiqim { background: var(--vm-chiqim); }
+.vm-oz-nom { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vm-oz-farq { flex: none; font-weight: 700; white-space: nowrap; }
+.vm-oz.kirim .vm-oz-farq { color: var(--daromad); }
+.vm-oz.chiqim .vm-oz-farq { color: var(--xarajat); }
+.vm-oz-qoldiq { flex: none; white-space: nowrap; color: var(--xira); }
+@keyframes vm-yonish-kirim { from { background: var(--vm-kirim); } to { background: transparent; } }
+@keyframes vm-yonish-chiqim { from { background: var(--vm-chiqim); } to { background: transparent; } }
+.hisob-qatori.vm-yonish-kirim { animation: vm-yonish-kirim 1.6s ease-out; border-radius: 10px; }
+.hisob-qatori.vm-yonish-chiqim { animation: vm-yonish-chiqim 1.6s ease-out; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .hisob-qatori.vm-yonish-kirim, .hisob-qatori.vm-yonish-chiqim { animation-duration: .01s; } }
+.vm-xulosa-bolak { white-space: nowrap; }

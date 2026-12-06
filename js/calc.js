@@ -2197,14 +2197,18 @@
   // Ma'lumotning chegara paytidagi ko'rinishi: chegaradan keyingi yozuvlar, qarzlar (to'lovlari bilan) va qarz to'lovlari chiqariladi.
   // Hisoblar, kategoriyalar, byudjetlar va boshqa maydonlar o'zgarmaydi. Asl obyektlar o'zgartirilmaydi (to'lovi chiqqan qarz — yangi nusxa).
   // Chegara noto'g'ri yoki yo'q bo'lsa — ma'lumot o'zi (rejim o'chiq).
+  // Birma-bir yurish (68-band): chegarada `boshi` va `ichida` ({ 'y:id' | 'q:id' | 't:id': true }) bo'lsa, boshi gacha bo'lganlar + ichidagilar kiradi
+  // (bir daqiqadagi bir nechta amal ham birma-bir ko'rinadi). Bunday chegara vaqtQadami() dan keladi.
   function vaqtMashinasi(m, chegara) {
     if (!m || !vaqtChegarasiTogrimi(chegara)) return m;
-    function kiradi(x) { return !chegaradanKeyinmi(x, chegara); }
-    var qarzlar = (m.qarzlar || []).filter(kiradi).map(function (q) {
-      var t = q.tolovlar || [], qolgan = t.filter(kiradi);
+    var ich = chegara.ichida && vaqtChegarasiTogrimi(chegara.boshi) ? chegara.ichida : null;
+    function kiradiK(oldin) { return function (x) { return ich ? (!chegaradanKeyinmi(x, chegara.boshi) || ich[oldin + x.id] === true) : !chegaradanKeyinmi(x, chegara); }; }
+    var yK = kiradiK('y:'), qK = kiradiK('q:'), tK = kiradiK('t:');
+    var qarzlar = (m.qarzlar || []).filter(qK).map(function (q) {
+      var t = q.tolovlar || [], qolgan = t.filter(tK);
       return qolgan.length === t.length ? q : Object.assign({}, q, { tolovlar: qolgan });
     });
-    return Object.assign({}, m, { yozuvlar: (m.yozuvlar || []).filter(kiradi), qarzlar: qarzlar });
+    return Object.assign({}, m, { yozuvlar: (m.yozuvlar || []).filter(yK), qarzlar: qarzlar });
   }
   // Tanlash oynasidagi tekshiruv: bo'sh, noto'g'ri yoki kelajak (h — hozir(), daqiqa aniqligida; hozirning o'zi mumkin)
   function vaqtMashinasiTekshir(sana, vaqt, h) {
@@ -2216,6 +2220,107 @@
   // "28-noyabr, 08:00" (yil hozirgi yildan boshqa bo'lsa: "28-noyabr 2025, 08:00")
   function vaqtMashinasiMatni(c, bugunSana) {
     return sanaTugmaMatni(c.sana, bugunSana) + ', ' + c.vaqt;
+  }
+
+  // ---- Vaqt mashinasi: birma-bir yurish (TZ-sinxronlash.md 68-band). Sof funksiyalar, DOM yo'q ----
+  // Amal: { tur: 'yozuv' | 'qarz' | 'tolov', sana, vaqt, yaratilgan, obj, qarz, komissiyalar: [yozuv], kalitlar: ['y:id', ...] }.
+  // Ro'yxat: boshi dan KEYIN va hozirgi dan keyin BO'LMAGAN (o'chirilmagan) yozuv, qarz va to'lovlar; sana+vaqt, so'ng yaratilgan bo'yicha.
+  // O'tkazma/xarajat komissiyasi (bog_id) va qarz komissiyasi (qarz_bog_id) asosiy amal bilan bitta qadam (asosiysi ham ro'yxatda bo'lsa).
+  var AMAL_TUR_TARTIBI = { yozuv: 0, qarz: 1, tolov: 2 };
+  function vaqtAmallari(m, boshi, hozirgi) {
+    if (!m || !vaqtChegarasiTogrimi(boshi)) return [];
+    function oraliqda(x) { return chegaradanKeyinmi(x, boshi) && !(hozirgi && chegaradanKeyinmi(x, hozirgi)); }
+    var yoz = (m.yozuvlar || []).filter(function (y) { return y && y.deleted !== true && oraliqda(y); });
+    var qarzlar = (m.qarzlar || []).filter(function (q) { return q && q.deleted !== true; });
+    var yId = {}, qId = {};
+    yoz.forEach(function (y) { yId[y.id] = y; });
+    qarzlar.forEach(function (q) { if (oraliqda(q)) qId[q.id] = q; });
+    function nishon(y) {   // komissiyaning asosiy amali kaliti (u ham ro'yxatda va o'zi komissiya bo'lmasa), aks holda null
+      var a = y.bog_id && yId[y.bog_id];
+      if (a && a.id !== y.id && !a.bog_id && !a.qarz_bog_id) return 'y:' + a.id;
+      if (y.qarz_bog_id && qId[y.qarz_bog_id]) return 'q:' + y.qarz_bog_id;
+      return null;
+    }
+    var amallar = [], guruh = {};
+    function yangi(tur, x, q, kalit) {
+      var a = { tur: tur, sana: String(x.sana), vaqt: yozuvVaqti(x), yaratilgan: String(x.yaratilgan || ''), obj: x, qarz: q || null, komissiyalar: [], kalitlar: [kalit] };
+      amallar.push(a); guruh[kalit] = a; return a;
+    }
+    yoz.forEach(function (y) { if (!nishon(y)) yangi('yozuv', y, null, 'y:' + y.id); });
+    qarzlar.forEach(function (q) {
+      if (qId[q.id]) yangi('qarz', q, q, 'q:' + q.id);
+      (q.tolovlar || []).forEach(function (t) { if (t && t.deleted !== true && oraliqda(t)) yangi('tolov', t, q, 't:' + t.id); });
+    });
+    yoz.forEach(function (y) { var n = nishon(y); if (n) { guruh[n].komissiyalar.push(y); guruh[n].kalitlar.push('y:' + y.id); } });
+    function kalit(a) { return a.sana + ' ' + a.vaqt; }
+    return amallar.sort(function (a, b) {
+      var x = kalit(a), z = kalit(b);
+      if (x !== z) return x < z ? -1 : 1;
+      if (a.yaratilgan !== b.yaratilgan) return a.yaratilgan < b.yaratilgan ? -1 : 1;
+      if (a.tur !== b.tur) return AMAL_TUR_TARTIBI[a.tur] - AMAL_TUR_TARTIBI[b.tur];
+      return a.kalitlar[0] < b.kalitlar[0] ? -1 : a.kalitlar[0] > b.kalitlar[0] ? 1 : 0;
+    });
+  }
+  // k-qadamdagi chegara (0 — tanlangan payt). k > 0: sana/vaqt — k-amalniki, ichida — 1..k amallarning kalitlari (vaqtMashinasi uchun)
+  function vaqtQadami(boshi, amallar, k) {
+    k = Math.max(0, Math.min(k || 0, amallar.length));
+    if (!k) return { sana: boshi.sana, vaqt: boshi.vaqt };
+    var ich = {};
+    for (var i = 0; i < k; i++) amallar[i].kalitlar.forEach(function (x) { ich[x] = true; });
+    return { sana: amallar[k - 1].sana, vaqt: amallar[k - 1].vaqt, boshi: { sana: boshi.sana, vaqt: boshi.vaqt }, ichida: ich };
+  }
+  function qadamSanasi(boshi, amallar, k) { return k > 0 ? amallar[k - 1].sana : boshi.sana; }
+  // "Keyingi kun": joriy qadam kunidan keyingi kunning birinchi amali; bunday kun yo'q bo'lsa — oxirgi qadam
+  function keyingiKunQadami(boshi, amallar, k) {
+    var s = qadamSanasi(boshi, amallar, k);
+    for (var i = k; i < amallar.length; i++) if (amallar[i].sana > s) return i + 1;
+    return amallar.length;
+  }
+  // "Oldingi kun": joriy qadam kunidan oldingi (amal bor) kunning birinchi amali; bunday kun yo'q bo'lsa — 0 (tanlangan payt)
+  function oldingiKunQadami(boshi, amallar, k) {
+    var s = qadamSanasi(boshi, amallar, k), d = null, i;
+    for (i = k - 2; i >= 0; i--) if (amallar[i].sana < s) { d = amallar[i].sana; break; }
+    if (d === null) return 0;
+    for (i = 0; i < amallar.length; i++) if (amallar[i].sana === d) return i + 1;
+    return 0;
+  }
+  function kunSurish(sana, n) {
+    var q = sana.split('-'), d = new Date(Date.UTC(+q[0], +q[1] - 1, +q[2] + n));
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+  }
+  // Kun yakuni: shu kundagi (hozirgi gacha) amallar soni (komissiya asosiysi bilan bitta), daromad va xarajat (o'tkazma va qarz amallari kirmaydi; komissiya — xarajat)
+  function kunXulosasi(m, sana, hozirgi) {
+    var am = vaqtAmallari(m, { sana: kunSurish(sana, -1), vaqt: '23:59' }, { sana: sana, vaqt: '23:59' }).filter(function (a) { return !hozirgi || !chegaradanKeyinmi(a, hozirgi); });
+    var yoz = (m.yozuvlar || []).filter(function (y) { return y && y.deleted !== true && !y.virtual && (!hozirgi || !chegaradanKeyinmi(y, hozirgi)); });
+    var h = hisobot(yoz, sana, sana, '');
+    return { sana: sana, soni: am.length, xarajat: h.xarajat, daromad: h.daromad };
+  }
+  // k-qadam yangi kunning birinchi amalimi: bo'lsa, oldingi kun (k-1 qadam kuni) xulosasi, aks holda null
+  function vaqtKunXulosasi(m, boshi, amallar, k, hozirgi) {
+    if (k < 1 || k > amallar.length) return null;
+    var oldingi = qadamSanasi(boshi, amallar, k - 1);
+    return oldingi < amallar[k - 1].sana ? kunXulosasi(m, oldingi, hozirgi) : null;
+  }
+  // Ikki holat orasida qoldig'i o'zgargan hisoblar: [{ hisob, farq, qoldiq }] (hisoblar tartibida)
+  function qadamOzgarishi(hisoblar, oldin, keyin) {
+    var r = [];
+    (hisoblar || []).forEach(function (h) {
+      if (!h || h.deleted === true) return;
+      var a = hisobQoldigi(h, oldin.yozuvlar, oldin.qarzlar), b = hisobQoldigi(h, keyin.yozuvlar, keyin.qarzlar);
+      if (a !== b) r.push({ hisob: h, farq: b - a, qoldiq: b });
+    });
+    return r;
+  }
+  // Joriy amal kartasi matni: { nom, ishora (+1 kirim, −1 chiqim, 0 o'tkazma), summa, izoh, kategoriyaId, komissiya }
+  function amalKorinishi(a) {
+    var kom = (a.komissiyalar || []).reduce(function (j, y) { return j + y.summa; }, 0);
+    if (a.tur === 'yozuv') {
+      var y = a.obj;
+      return { nom: y.tur === 'daromad' ? 'Daromad' : y.tur === 'xarajat' ? 'Xarajat' : 'O\'tkazma', ishora: y.tur === 'daromad' ? 1 : y.tur === 'xarajat' ? -1 : 0, summa: y.summa, izoh: y.izoh || '', kategoriyaId: y.tur === 'otkazma' ? null : y.kategoriya_id, komissiya: kom };
+    }
+    var q = a.qarz, berdim = q.yonalish === 'berdim', izoh = q.shaxs + (q.izoh ? ' · ' + q.izoh : '');
+    if (a.tur === 'qarz') return { nom: berdim ? 'Qarz berildi' : 'Qarz olindi', ishora: berdim ? -1 : 1, summa: q.summa, izoh: izoh, kategoriyaId: berdim ? '__qarz_berilgan' : '__qarz_olingan', komissiya: kom };
+    return { nom: berdim ? 'Qarz qaytib keldi' : 'Qarz qaytarildi', ishora: berdim ? 1 : -1, summa: a.obj.summa, izoh: izoh, kategoriyaId: berdim ? '__qarz_olingan' : '__qarz_berilgan', komissiya: kom };
   }
 
   // Arxivlanmagan hisoblardagi pulning yig'indisi
@@ -2534,7 +2639,7 @@
     vaqtFormatiTogrimi: vaqtFormatiTogrimi, yozuvniYangilash: yozuvniYangilash,
     oxirgiYozuvlar: oxirgiYozuvlar, kunlarBoyicha: kunlarBoyicha, oxirgiHisobId: oxirgiHisobId,
     KOMISSIYA: KOMISSIYA, komissiyaIzohBoshi: komissiyaIzohBoshi, komissiyaFoiziniTekshir: komissiyaFoiziniTekshir, komissiyaHisobla: komissiyaHisobla, komissiyaTekshir: komissiyaTekshir,
-    hisobQoldigiSanada: hisobQoldigiSanada, hisoblarSanada: hisoblarSanada, vaqtMashinasi: vaqtMashinasi, chegaradanKeyinmi: chegaradanKeyinmi, vaqtChegarasiTogrimi: vaqtChegarasiTogrimi, vaqtMashinasiTekshir: vaqtMashinasiTekshir, vaqtMashinasiMatni: vaqtMashinasiMatni, farqMatni: farqMatni, amalKunlari: amalKunlari, eskiAmalSanasi: eskiAmalSanasi,
+    hisobQoldigiSanada: hisobQoldigiSanada, hisoblarSanada: hisoblarSanada, vaqtMashinasi: vaqtMashinasi, vaqtAmallari: vaqtAmallari, vaqtQadami: vaqtQadami, keyingiKunQadami: keyingiKunQadami, oldingiKunQadami: oldingiKunQadami, kunXulosasi: kunXulosasi, vaqtKunXulosasi: vaqtKunXulosasi, qadamOzgarishi: qadamOzgarishi, amalKorinishi: amalKorinishi, kunSurish: kunSurish, chegaradanKeyinmi: chegaradanKeyinmi, vaqtChegarasiTogrimi: vaqtChegarasiTogrimi, vaqtMashinasiTekshir: vaqtMashinasiTekshir, vaqtMashinasiMatni: vaqtMashinasiMatni, farqMatni: farqMatni, amalKunlari: amalKunlari, eskiAmalSanasi: eskiAmalSanasi,
     tezkorSanalar: tezkorSanalar, kalendarOyi: kalendarOyi, oyniSurish: oyniSurish, sanaTugmaMatni: sanaTugmaMatni,
     IZOH_MAX: IZOH_MAX, izohTozala: izohTozala, izohQisqasi: izohQisqasi, izohQidiruvMatni: izohQidiruvMatni,
     komissiyaFoiziIzohdan: komissiyaFoiziIzohdan, komissiyaYorligi: komissiyaYorligi, komissiyaHolatiYozuvdan: komissiyaHolatiYozuvdan,

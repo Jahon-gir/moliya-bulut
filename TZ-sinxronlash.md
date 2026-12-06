@@ -2360,3 +2360,49 @@ Yangi funksiya yo'q. **Server va sxema o'zgarmaydi** (`SXEMA_VERSIYASI` 9).
 - `tools/vaqt-mashinasi-brauzer-sinovi.js`: rejimda Hisoblar tugmasi matni va `aria-label` mashina sanasi; qaytgandan keyin yana "Bugun".
 - `tools/qarz-odam-brauzer-sinovi.js`: 4 ishga tushirish, 232 tekshiruv, 0 xato.
 - **Tekshirilmagan:** haqiqiy telefon.
+
+## 68. Vaqt mashinasi: birma-bir yurish (0.71.0)
+
+**Maqsad.** Vaqt mashinasida (66-band) tanlangan paytdan boshlab hozirgacha bo'lgan amallarni birma-bir (yoki avtomatik) ko'rib chiqish: har qadamda butun ilova shu amaldan keyingi holatda. **Server va sxema o'zgarmaydi** (`SXEMA_VERSIYASI` 9); hech narsa saqlanmaydi, rejim faqat ko'rish uchun qoladi (66.4).
+
+### 68.1. Panel
+- Vaqt mashinasi yoqilganda to'q ko'k tasma ostida, unga yopishgan (tasmaning pastki burchaklari to'g'ri) och ko'k (`#E8EEF7`, qorong'ida `#1f2a3a`) panel (`#vm-panel`) — hamma ko'rish ekranlarida (asosiy bo'limlarda sticky sarlavha ichida, ichki ekranlarda tasmadan keyin).
+- 5 ta dumaloq tugma (44 px): "Oldingi kun" (`chevrons-left`), "Oldingi amal" (`chevron-left`), markazda kattaroq (56 px) to'q ko'k Play/Pauza (`player-play`/`player-pause`, `aria-label` "Play"/"Pauza", `aria-pressed`), "Keyingi amal", "Keyingi kun". Ostida "3 / 27 amal" (`aria-live`).
+- 0-qadamda orqaga tugmalari o'chiq (`disabled`). Oxirgi qadamda oldinga tugmalari xira (`aria-disabled`), bosilsa "Hozirgi vaqtga yetdingiz". Amal bo'lmasa Play o'chiq ("0 / 0 amal").
+- Ikonlar Tabler (MIT) yo'llari `js/ikonlar.js` ga qo'shildi.
+
+### 68.2. Amallar ro'yxati (sof, `js/calc.js`)
+- `Calc.vaqtAmallari(malumot, boshi, hozirgi)`: tanlangan paytdan (boshi) KEYIN va hozirgi vaqtdan keyin BO'LMAGAN, o'chirilmagan yozuvlar, qarzlar va qarz to'lovlari. Tartib: sana+vaqt, teng bo'lsa `yaratilgan`, so'ng tur (yozuv, qarz, to'lov) va id (barqarorlik uchun).
+- Bitta qadam: o'tkazma (yoki xarajat) va unga `bog_id` bilan bog'langan komissiya; qarz va uning `qarz_bog_id` komissiyasi. Faqat asosiy amal ham ro'yxatda bo'lsa (aks holda komissiya alohida qadam). Qadam vaqti — asosiy amalniki.
+- Vaqtsiz yozuvlar `00:00` (66.7-1). Aynan boshi daqiqasidagi narsa ro'yxatda emas (u 0-qadamda allaqachon ko'rinadi, 66.3).
+- 0-qadam — tanlangan payt. Ro'yxat har chizishda xom ma'lumotdan qayta hisoblanadi (fon sinxronidan keyin ham to'g'ri).
+
+### 68.3. Qadam va filtr
+- `Calc.vaqtQadami(boshi, amallar, k)`: k = 0 — `{ sana, vaqt }` = boshi; k > 0 — sana/vaqt = k-amalniki, `boshi` va `ichida` (1..k amallarning kalitlari `y:` / `q:` / `t:` + id). `Calc.vaqtMashinasi` shunday chegarada "boshi gacha bo'lganlar + ichidagilar"ni qoldiradi — bir daqiqadagi bir nechta amal ham birma-bir ko'rinadi. Oddiy chegara (66-band) avvalgidek.
+- `ui.js`: bazadan o'qilgan yozuv/qarzlar `xom` da turadi, filtr bitta joyda (`vmFiltr` → `Calc.vaqtMashinasi`). Qadamda baza qayta o'qilmaydi, ekran aylantirish joyi saqlanib qayta chiziladi; tasmadagi sana va soat, "bugun", Tarix/Asosiy oyi (oy almashganda), Hisobot va Statistika sanasi (kun almashganda) yangilanadi. Balans, hisob qoldiqlari, Tarix, Qarzlar, Statistika, Hisobot, Byudjet — mavjud hisoblar bilan (ikkinchi hisob-kitob yo'q).
+- "Keyingi/Oldingi kun" (`Calc.keyingiKunQadami`, `Calc.oldingiKunQadami`): joriy qadam kunidan keyingi / oldingi (amal bor) kunning birinchi amali. Keyingi kun yo'q bo'lsa — oxirgi qadam; oldingi kun yo'q bo'lsa — 0-qadam.
+- Play: darhol bitta qadam, so'ng har 1.3 soniyada bitta. Istalgan boshqa tugma bosilsa (sahifadagi har qanday tugma, Pauza ham), rejim o'chsa yoki yangi payt tanlansa to'xtaydi. Oxirgi qadamga yetganda to'xtaydi va "Hozirgi vaqtga yetdingiz" (rejim o'chmaydi).
+- Tasma bosilib yangi payt tanlansa, yurish shu paytdan qaytadan boshlanadi (0-qadam).
+
+### 68.4. Joriy amal kartasi va kun xulosasi
+- Panel ostida (k > 0) to'q ko'k 2 px ramkali karta (`#vm-amal`): kategoriya ikoni (o'tkazmada `almashuv`, qarzda "Olingan/Berilgan qarz"), "08:40 · Xarajat" (Daromad, O'tkazma, Qarz berildi, Qarz olindi, Qarz qaytib keldi, Qarz qaytarildi), izoh (qarzda kishi va izoh), komissiya bo'lsa "Komissiya 2 000", o'ngda summa: kirim yashil "+", chiqim qizil "−", o'tkazmada "—". `Calc.amalKorinishi`.
+- Ostida qoldig'i o'zgargan hisoblar (`Calc.qadamOzgarishi`: k−1 va k qadam holatlari farqi, komissiya ham): nom, ±farq, "→ yangi qoldiq"; fon och yashil (kirim) yoki och qizil (chiqim). O'tkazmada ikkala hisob.
+- Hisoblar ekranida shu qadamda o'zgargan hisob qatori 1.6 s davomida shu rangda yonib o'chadi (faqat qadamdan keyingi chizishda; `prefers-reduced-motion` da deyarli darhol).
+- **Kun xulosasi** (`Calc.vaqtKunXulosasi`, `Calc.kunXulosasi`): k-qadam yangi kunning birinchi amali bo'lsa (oldingi qadam kuni undan oldin), karta ustida sariq karta: "Kun yakuni — 26-noyabr: 4 ta amal · xarajat 197 000 · daromad 4 500 000" — oldingi qadam kuni uchun. Yashirin summa rejimida raqamlar "••••".
+
+### 68.5. Holat
+- Faqat xotirada (`vmYurish`: boshi, k, taymer). `localStorage`, IndexedDB, zaxira va server bilmaydi. Rejim o'chsa yoki sahifa yangilansa yo'qoladi.
+
+### 68.6. Sinov
+- `tests.html?faqat=birma-bir` (4 yangi, uydirma ma'lumot): ro'yxat tartibi, teng vaqt (yaratilgan bo'yicha), o'tkazma va qarz komissiyasi bitta qadam, asosiysi yo'q komissiya alohida, vaqtsiz 00:00, boshidan oldingi/aynan boshidagi/o'chirilgan/hozirdan keyingi chiqmaydi; kun sakrashi (oldinga, orqaga, chegaralar); kun xulosasi raqamlari (boshidan oldingi amallar ham, o'tkazma va qarz summasi kirmaydi, komissiya xarajat); har qadamdagi qoldiq 66-band oddiy chegarasi bilan (keyingi amal boshqa daqiqada bo'lsa) va kun oxirida 49-band bilan mos, teng daqiqada keyingi amal ko'rinmasligi, o'tkazmada ikkala hisob o'zgarishi; ilova kodi (tugmalar, 1.3 s, xabar, to'xtash, faqat xotira, uslub, ikonlar). 66-band kod testi `vmFiltr` ga moslandi.
+- `tools/vaqt-yurish-brauzer-sinovi.js` (yangi, 360 px yorug' va qorong'i, 93 tekshiruv): panel joyi va rangi, tugmalar sig'ishi va o'lchami, kartalar matni va ranglari, kun xulosasi, kun tugmalari, Asosiy/Tarix/Qarzlar/Hisoblar/Statistika da panel, Hisoblar qatori yonishi, Play (qadam, 1.3 s, boshqa tugma va Pauza bilan to'xtash), oxirida to'xtash va xabar, baza va storage o'zgarmasligi, qaytishda panel yo'qolishi.
+- **Tekshirilmagan:** haqiqiy telefon.
+
+### 68.7. Qabul qilingan taxminlar
+1. Kun xulosasi o'sha kunning BARCHA amallarini sanaydi (tanlangan paytdan oldingilari ham) — "kun yakuni" ma'nosida. Komissiya — oddiy xarajat (40/53-band), xarajatga kiradi, lekin soni asosiy amal bilan bitta.
+2. Kun xulosasi qadam holatiga bog'liq: orqaga yurganda ham kunning birinchi amalida chiqadi.
+3. O'tkazma kartasida summa o'rnida "—" (summa hisob qatorlarida ko'rinadi).
+4. 0-qadamda joriy amal kartasi yo'q.
+5. "Keyingi kun" oxirgi kunda oxirgi qadamga o'tadi; "Oldingi kun" birinchi kunda tanlangan paytga (0-qadam) qaytadi.
+6. Play bosilganda birinchi qadam darhol (kutmasdan) yuradi.
+7. Ro'yxat har chizishda qayta hisoblanadi; fon sinxroni yangi amal qo'shsa, hisoblagich shunga moslashadi.

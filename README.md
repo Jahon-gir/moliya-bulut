@@ -39,6 +39,7 @@ ma'lumot Supabase serveriga nusxalanadi va boshqa qurilmalarda ko'rinadi (sinxro
 | `tools/gap-brauzer-sinovi.js` | "Gap bilan qo'shish" brauzer sinovi: haqiqiy ilova, soxta server javobi, 360 px yorug'/qorong'i (`python3 -m http.server 8000`, so'ng `node tools/gap-brauzer-sinovi.js`; Playwright kerak) |
 | `tools/hisob-sana-brauzer-sinovi.js` | Sana bo'yicha hisob qoldig'i brauzer sinovi: haqiqiy ilova, uydirma ma'lumot, 360 px yorug'/qorong'i (`node tools/hisob-sana-brauzer-sinovi.js`) |
 | `tools/vaqt-mashinasi-brauzer-sinovi.js` | Vaqt mashinasi (o'tgan paytdagi holatni ko'rish) brauzer sinovi: haqiqiy ilova, uydirma ma'lumot, 360 px yorug'/qorong'i (`node tools/vaqt-mashinasi-brauzer-sinovi.js`) |
+| `tools/vaqt-yurish-brauzer-sinovi.js` | Vaqt mashinasi: birma-bir yurish paneli brauzer sinovi: haqiqiy ilova, uydirma ma'lumot, 360 px yorug'/qorong'i (`node tools/vaqt-yurish-brauzer-sinovi.js`) |
 | `tools/izoh-brauzer-sinovi.js` | Ko'p qatorli izoh brauzer sinovi: haqiqiy ilova, uydirma ma'lumot, 360 px yorug'/qorong'i (`node tools/izoh-brauzer-sinovi.js`) |
 | `tools/komissiya-brauzer-sinovi.js` | O'tkazma komissiyasi brauzer sinovi: haqiqiy ilova va IndexedDB, uydirma ma'lumot, 360 px yorug'/qorong'i (`python3 -m http.server 8000`, so'ng `node tools/komissiya-brauzer-sinovi.js`) |
 | `tools/kategoriya-birlashtirish-brauzer-sinovi.js` | Kategoriyalarni birlashtirish brauzer sinovi: haqiqiy ilova, uydirma ma'lumot, 360 px yorug'/qorong'i (`node tools/kategoriya-birlashtirish-brauzer-sinovi.js`) |

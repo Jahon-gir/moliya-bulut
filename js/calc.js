@@ -2184,6 +2184,40 @@
     return p.d + '-' + OY_NOMLARI[p.m - 1].toLowerCase() + (p.y === b.y ? '' : ' ' + p.y);
   }
 
+  // ---- Vaqt mashinasi (TZ-sinxronlash.md 66-band): butun ilova tanlangan paytdagi holatda. Sof funksiyalar, DOM yo'q, hech narsa saqlanmaydi ----
+  // chegara: { sana: "YYYY-MM-DD", vaqt: "HH:MM" } (qurilmaning mahalliy vaqti). Vaqti yo'q (yoki noto'g'ri) narsa "00:00" deb olinadi (yozuvVaqti qoidasi).
+  function vaqtChegarasiTogrimi(c) {
+    return !!c && typeof c.sana === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.sana) && vaqtFormatiTogrimi(c.vaqt);
+  }
+  // Yozuv, qarz yoki to'lov chegaradan KEYINmi (aynan chegara daqiqasidagisi keyin emas, ya'ni kiradi)
+  function chegaradanKeyinmi(x, c) {
+    var s = String(x && x.sana || ''), v = yozuvVaqti(x);
+    return s > c.sana || (s === c.sana && v > c.vaqt);
+  }
+  // Ma'lumotning chegara paytidagi ko'rinishi: chegaradan keyingi yozuvlar, qarzlar (to'lovlari bilan) va qarz to'lovlari chiqariladi.
+  // Hisoblar, kategoriyalar, byudjetlar va boshqa maydonlar o'zgarmaydi. Asl obyektlar o'zgartirilmaydi (to'lovi chiqqan qarz — yangi nusxa).
+  // Chegara noto'g'ri yoki yo'q bo'lsa — ma'lumot o'zi (rejim o'chiq).
+  function vaqtMashinasi(m, chegara) {
+    if (!m || !vaqtChegarasiTogrimi(chegara)) return m;
+    function kiradi(x) { return !chegaradanKeyinmi(x, chegara); }
+    var qarzlar = (m.qarzlar || []).filter(kiradi).map(function (q) {
+      var t = q.tolovlar || [], qolgan = t.filter(kiradi);
+      return qolgan.length === t.length ? q : Object.assign({}, q, { tolovlar: qolgan });
+    });
+    return Object.assign({}, m, { yozuvlar: (m.yozuvlar || []).filter(kiradi), qarzlar: qarzlar });
+  }
+  // Tanlash oynasidagi tekshiruv: bo'sh, noto'g'ri yoki kelajak (h — hozir(), daqiqa aniqligida; hozirning o'zi mumkin)
+  function vaqtMashinasiTekshir(sana, vaqt, h) {
+    if (!sana || !/^\d{4}-\d{2}-\d{2}$/.test(sana)) return { xato: 'Sanani tanlang' };
+    if (!vaqtFormatiTogrimi(vaqt)) return { xato: 'Soatni tanlang' };
+    if (kelajakmi(sana, vaqt, h)) return { xato: 'Kelajakdagi vaqtni tanlab bo\'lmaydi' };
+    return {};
+  }
+  // "28-noyabr, 08:00" (yil hozirgi yildan boshqa bo'lsa: "28-noyabr 2025, 08:00")
+  function vaqtMashinasiMatni(c, bugunSana) {
+    return sanaTugmaMatni(c.sana, bugunSana) + ', ' + c.vaqt;
+  }
+
   // Arxivlanmagan hisoblardagi pulning yig'indisi
   function umumiyBalans(hisoblar, yozuvlar, qarzlar) {
     return hisoblar.reduce(function (j, h) {
@@ -2500,7 +2534,7 @@
     vaqtFormatiTogrimi: vaqtFormatiTogrimi, yozuvniYangilash: yozuvniYangilash,
     oxirgiYozuvlar: oxirgiYozuvlar, kunlarBoyicha: kunlarBoyicha, oxirgiHisobId: oxirgiHisobId,
     KOMISSIYA: KOMISSIYA, komissiyaIzohBoshi: komissiyaIzohBoshi, komissiyaFoiziniTekshir: komissiyaFoiziniTekshir, komissiyaHisobla: komissiyaHisobla, komissiyaTekshir: komissiyaTekshir,
-    hisobQoldigiSanada: hisobQoldigiSanada, hisoblarSanada: hisoblarSanada, farqMatni: farqMatni, amalKunlari: amalKunlari, eskiAmalSanasi: eskiAmalSanasi,
+    hisobQoldigiSanada: hisobQoldigiSanada, hisoblarSanada: hisoblarSanada, vaqtMashinasi: vaqtMashinasi, chegaradanKeyinmi: chegaradanKeyinmi, vaqtChegarasiTogrimi: vaqtChegarasiTogrimi, vaqtMashinasiTekshir: vaqtMashinasiTekshir, vaqtMashinasiMatni: vaqtMashinasiMatni, farqMatni: farqMatni, amalKunlari: amalKunlari, eskiAmalSanasi: eskiAmalSanasi,
     tezkorSanalar: tezkorSanalar, kalendarOyi: kalendarOyi, oyniSurish: oyniSurish, sanaTugmaMatni: sanaTugmaMatni,
     IZOH_MAX: IZOH_MAX, izohTozala: izohTozala, izohQisqasi: izohQisqasi, izohQidiruvMatni: izohQidiruvMatni,
     komissiyaFoiziIzohdan: komissiyaFoiziIzohdan, komissiyaYorligi: komissiyaYorligi, komissiyaHolatiYozuvdan: komissiyaHolatiYozuvdan,

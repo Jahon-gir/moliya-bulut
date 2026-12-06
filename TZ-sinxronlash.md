@@ -2299,3 +2299,43 @@ Umumiy to'lov (60) uch jihatdan yaxshilandi: sana va vaqtni tanlash, Tarixda bit
 - Izohdagi summa — qarz kategoriyasining Umumiy dagi summasi (berish/olish va qaytarishlar birga).
 - Taqqoslash jadvali qatorlari bosilmaydi (faqat ko'rsatish); son belgisi Umumiy bo'yicha.
 - "Aylana/ustunli diagramma tanlovi" — Hisobot ekranidagi mavjud tanlov (Asosiy kartada bunday tugma yo'q); u o'zgarmadi.
+
+## 66. Vaqt mashinasi (0.69.0)
+
+**Maqsad.** Foydalanuvchi o'tgan sana va soatni tanlaydi — butun ilova o'sha paytdagi holatda ko'rinadi (balans, hisoblar, qarzlar, tarix, hisobotlar). Faqat ko'rish uchun. **Server va sxema o'zgarmaydi** (`SXEMA_VERSIYASI` 9, SQL kerak emas); hech narsa saqlanmaydi va o'chirilmaydi.
+
+### 66.1. Kirish joyi
+- "Ko'proq" bo'limida, mavjud ro'yxatdan (Hisobot … Kategoriyalar, O'chirilganlar) keyin **alohida kartada** "Vaqt mashinasi" bandi (`#kp-vaqt-mashinasi`). Ikon: to'q ko'k (`#2E4A70`, `--vm-kok`) kvadrat ichida oq Tabler `history`. Ostida: o'chiq bo'lsa "O'tgan paytdagi holatni ko'rish", yoqilgan bo'lsa "Yoqilgan · 28-noyabr, 08:00" (yil joriy yildan boshqa bo'lsa "28-noyabr 2025, 08:00").
+- **Tanlash oynasi** (`pastkiOyna`, 44-band uslubi): sarlavha "Vaqt mashinasi", izoh "Ilova shu paytdagi holatda ko'rinadi. Keyingi yozuvlar vaqtincha yashiriladi.", yonma-yon "Sana" (`input type=date`, `max` = bugun) va "Soat" (`input type=time`), "Bekor qilish" va yashil "Ko'rish". Boshlang'ich qiymat — joriy chegara yoki hozirgi vaqt. Kelajakdagi vaqt tanlansa maydonlar ostida "Kelajakdagi vaqtni tanlab bo'lmaydi" (TZ.md vaqt qoidasi; hozirgi daqiqaning o'zi mumkin) va "Ko'rish" hech narsa qilmaydi.
+
+### 66.2. Faol rejim
+- Har bir ko'rish ekranida (Asosiy, Tarix, Qarzlar, Ko'proq va ichki ekranlar: Hisobot, Statistika, Byudjet, Hisoblar, Kategoriyalar, qarz va kishi sahifalari va boshqalar) sarlavha ostida to'q ko'k tasma (`#vm-tasma`): chapda `history`, "Vaqt mashinasi" (kichik) va "28-noyabr, 08:00 holati" (qalin); o'ngda oq fonli "Hozirgi vaqtga qaytish" (≥ 44 px, tor ekranda 2 qator). Asosiy bo'limlarda tasma sticky sarlavha ichida (nom qatoridan keyin), ichki ekranlarda birinchi `h1` dan keyin. Tasma `chizish()` da qo'yiladi, shuning uchun yangi ekranlar ham avtomatik oladi.
+- "Hozirgi vaqtga qaytish" rejimni o'chiradi. Tasmaning qolgan qismi bosilsa tanlash oynasi qayta ochiladi.
+
+### 66.3. Filtr qoidasi (sof funksiya)
+- `Calc.vaqtMashinasi(malumot, chegara)` (`js/calc.js`, DOM yo'q): `chegara = { sana: "YYYY-MM-DD", vaqt: "HH:MM" }` (qurilmaning mahalliy vaqti). Sana+vaqti chegaradan **keyin** bo'lgan yozuvlar, qarzlar (to'lovlari bilan birga) va qarz to'lovlari chiqariladi. **Aynan chegara daqiqasidagi narsa kiradi.** Hisoblar, kategoriyalar, byudjetlar o'zgarmaydi. Asl obyektlar o'zgartirilmaydi (to'lovi chiqqan qarz — yangi nusxa); ikki marta qo'llansa natija bir xil. Chegara yo'q yoki noto'g'ri bo'lsa — ma'lumot o'zi.
+- Yordamchilar: `Calc.chegaradanKeyinmi`, `Calc.vaqtChegarasiTogrimi`, `Calc.vaqtMashinasiTekshir(sana, vaqt, hozir)`, `Calc.vaqtMashinasiMatni(chegara, bugun)`.
+- **Bitta joy:** `ui.js` dagi `yuklash()` bazadan o'qilgan yozuv va qarzlarni shu funksiyadan o'tkazib `malumot` ga qo'yadi. Barcha ekranlar (balans, hisob qoldiqlari, Naqd pul oqimi, Kategoriyalar, Tarix, Qarzlar, Statistika, Hisobot, Byudjet, AI yordamchiga beriladigan ma'lumot) avvalgidek `malumot` ni o'qiydi — ikkinchi hisob-kitob yo'q, mavjud Calc funksiyalari ishlaydi. Rejim yoqilganda/o'chganda ma'lumot bazadan qayta o'qiladi; fon sinxronidan keyin ham (`tortildiKuzat` → `yuklash`) filtr qayta qo'llanadi.
+- **"Bugun"** = tanlangan sana: ekranlardagi `Calc.bugun()` o'rniga `bugunSana()` (rejimda `chegara.sana`). Shu sabab joriy oy (Asosiy, Tarix oy tanlovi, Statistika, Hisobot, Byudjet), "Bugun/Kecha" belgilari, qarz muddati holati ("o'tgan", "bugun") tanlangan sanaga nisbatan. Rejim yoqilganda/o'chganda Asosiy va Tarix oyi tanlangan (yoki bugungi) oyga, Hisobot davri oyga, Statistika sanasi shu kunga o'tadi; 49-banddagi Hisoblar sanasi "Bugun"ga qaytadi.
+- **49-band bilan moslik:** chegara `D 23:59` bo'lsa, har bir hisob qoldig'i `Calc.hisobQoldigiSanada(…, D)` bilan aynan bir xil (sinovda). Rejimda Hisoblar ekranidagi sana tanlovi ham ishlaydi (filtrlangan ma'lumot ustida, "bugun" = chegara sanasi).
+
+### 66.4. Faqat ko'rish
+- Rejim yoqilganda xira (`opacity .4`, `aria-disabled="true"`) va bosilsa qisqa xabar "Vaqt mashinasida yozib bo'lmaydi": pastki "+" tugmasi, "Tez qo'shish" kartalari, "Gap bilan" tugmasi, "+ Qarz qo'shish", "Yangi qarz", "Umumiy to'lash", qarz sahifasidagi "+ Qaytardim/Qaytarildi (to'lov)", "Tahrirlash", "O'chirish", "+ Hisob/Kategoriya/Byudjet qo'shish", "+ Umumiy chegara qo'yish", O'chirilganlardagi "Qaytarish", Excel import ("Excel faylini tanlash", "Oxirgi yuklashni bekor qilish").
+- Umumiy to'siq (`yozishMumkin()`): har qanday shakl (`ochish(…, forma=true)`: yozuv/qarz/to'lov/hisob/kategoriya/byudjet qo'shish va tahrirlash, ro'yxatdagi qatorni bosish), "qo'shish" bo'limi, yozuv/qarz o'chirish va qaytarish, to'lov amallari va bekor qilish, umumiy to'lov sanasini o'zgartirish, kategoriyalarni birlashtirish, soxta hisoblarni tozalash, import va saqlash funksiyalarining o'zi (`yozuvniSaqlash`, `qarzniSaqlash`, `kategoriyaniQoshish`, `gapSaqlash` — rad etilgan Promise). "Gap bilan" ekrani `Gap.boshlash({ bloklangan })` orqali ochilmaydi.
+- Fonda sinxronlash odatdagidek ishlaydi (sinxron kodi rejimni bilmaydi). Mavzu va "balansni yashirish" sozlamalari ham o'zgartiriladi (ular moliyaviy yozuv emas). Excel eksport (o'qish amali) o'chirilmadi: u `malumot` ni oladi, ya'ni rejimda faqat chegaragacha bo'lgan yozuvlar faylga tushadi.
+
+### 66.5. Holat
+- Faqat xotirada (`vaqtM` o'zgaruvchisi). Sahifa yangilansa yoki ilova qayta ochilsa — o'chiq. `localStorage`, `sessionStorage`, IndexedDB, zaxira va serverga yozilmaydi; `data.js`, `sinxron.js`, `sw.js` unga tegmaydi.
+
+### 66.6. Sinov
+- `tests.html?faqat=vaqt mashinasi` (5 ta, faqat uydirma ma'lumot): chegaradan keyingi yozuv, qarz (to'lovlari bilan) va to'lov chiqishi, aynan chegaradagi yozuv/to'lov kirishi, vaqtsiz yozuv, asl ma'lumot o'zgarmasligi, ikki marta qo'llash; o'tkazma ikkala hisobda, umumiy balans, Naqd pul oqimi; kun oxiridagi qoldiq 49-band (`hisobQoldigiSanada`, `hisoblarSanada` jami) bilan bir xil (yangi va mavjud 49-band fixturalari); tanlash tekshiruvi (kelajak, hozir, bo'sh) va matn; ilova kodi (filtr bitta joyda, `bugunSana`, faqat xotirada, yozish to'siqlari, "Gap bilan", matnlar, 44 px, versiya).
+- `tools/vaqt-mashinasi-brauzer-sinovi.js` (haqiqiy ilova, uydirma ism, 360 px yorug' va qorong'i): Ko'proq kartasi va ikon rangi, oyna (yonma-yon maydonlar, kelajak xatosi, Bekor qilish), tasma barcha asosiy va ichki ekranlarda sarlavha ostida, balans/Tarix/Qarzlar/Hisoblar raqamlari, "+", Tez qo'shish, "Gap bilan", yozuv tahriri va qarz tugmalari ishlamasligi va xabar, bazada hech narsa o'zgarmasligi, storage da iz yo'qligi, tasmani bosish, qaytish, sahifa yangilansa o'chishi, gorizontal surilish yo'q.
+- **Tekshirilmagan:** haqiqiy telefon (iOS/Android sana va soat tanlagichlari ko'rinishi).
+
+### 66.7. Qabul qilingan taxminlar
+1. **Vaqti yo'q yozuvlar** (eski ma'lumot) `00:00` deb olinadi — ilovadagi mavjud `Calc.yozuvVaqti` qoidasi. Ya'ni ular o'z kunining boshida bo'lgan deb hisoblanadi va o'sha kunning istalgan chegarasida kiradi.
+2. Hisoblar va kategoriyalar har doim ko'rinadi (yaratilgan sanasi hisobga olinmaydi; boshlang'ich qoldiq har doim kiradi — 49.4-1 bilan bir xil). Arxivlash holati hozirgidek.
+3. Ko'rinish **hozirgi yozuvlarga ko'ra**: o'tgan yozuv keyin tahrirlangan yoki o'chirilgan bo'lsa, vaqt mashinasi uni o'zgargan holda ko'rsatadi (o'chirish tarixi tiklanmaydi). O'chirilganlar ekrani bazadagi o'chirilganlarni avvalgidek ko'rsatadi (qaytarish o'chiq).
+4. Byudjet chegaralari hozirgi sozlama bo'yicha (byudjet o'zgarish tarixi saqlanmaydi).
+5. Chegara kun almashganda o'zgarmaydi (o'tmish o'tmishligicha qoladi).
+6. Hisobot va Statistikada davrni chegaradan keyingi kunlarga ham surish mumkin bo'lishi mumkin — u yerda yozuv bo'lmaydi.

@@ -53,6 +53,7 @@ var Gap = (function () {
     if (!ui.malumot) return;
     if (!tugmaEl) tugmaEl = tugmaYasash();
     tugmaEl.hidden = !(dep.korinishi() && !ekranEl);
+    if (ui.bloklangan && ui.bloklangan()) tugmaEl.setAttribute('aria-disabled', 'true'); else tugmaEl.removeAttribute('aria-disabled');
   }
 
   // ---- Saqlanmagan kartalar ----
@@ -765,6 +766,8 @@ var Gap = (function () {
 
   function ochish() {
     if (ekranEl || !ui.malumot) return;
+    var blok = ui.bloklangan ? ui.bloklangan() : '';   // Vaqt mashinasi (66-band): faqat ko'rish
+    if (blok) { if (ui.xabar) ui.xabar(blok); return; }
     holat = { bosqich: 'yozish', gap: '', ovozdan: false, xato: '', band: false, mik: { bosqich: 'bosh', soniya: 0 }, chek: { bosqich: 'bosh', ac: null, n: 0 }, kartalar: [], indeks: 0, saqlangan: 0, sessiya: ++sessiyaSanagich };
     ekranEl = ekranYasash();
     document.body.appendChild(ekranEl);
@@ -797,7 +800,7 @@ var Gap = (function () {
   // ui.js chaqiradi: malumot() — ilovaning joriy ma'lumoti, xabar(matn) — qisqa xabar, saqla(natija) — Promise (mavjud saqlash funksiyalari),
   // tugadi(n) — n ta yozuv saqlangan holda yopilganda (Asosiy yangilanadi va xabar chiqadi)
   function boshlash(o) {
-    ui.malumot = o.malumot; ui.xabar = o.xabar; ui.saqla = o.saqla; ui.tugadi = o.tugadi; ui.oxirgiOl = o.oxirgiOl; ui.oxirgiYoz = o.oxirgiYoz; ui.tahrirla = o.tahrirla;
+    ui.malumot = o.malumot; ui.xabar = o.xabar; ui.saqla = o.saqla; ui.tugadi = o.tugadi; ui.oxirgiOl = o.oxirgiOl; ui.oxirgiYoz = o.oxirgiYoz; ui.tahrirla = o.tahrirla; ui.bloklangan = o.bloklangan;
     yangila();
   }
 

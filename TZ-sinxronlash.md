@@ -2339,3 +2339,24 @@ Umumiy to'lov (60) uch jihatdan yaxshilandi: sana va vaqtni tanlash, Tarixda bit
 4. Byudjet chegaralari hozirgi sozlama bo'yicha (byudjet o'zgarish tarixi saqlanmaydi).
 5. Chegara kun almashganda o'zgarmaydi (o'tmish o'tmishligicha qoladi).
 6. Hisobot va Statistikada davrni chegaradan keyingi kunlarga ham surish mumkin bo'lishi mumkin — u yerda yozuv bo'lmaydi.
+
+## 67. Mayda tuzatishlar (Hisoblar sanasi, qarz sinovi) (0.70.0)
+
+Yangi funksiya yo'q. **Server va sxema o'zgarmaydi** (`SXEMA_VERSIYASI` 9).
+
+### 67.1. Hisoblar ekrani: sana tugmasi Vaqt mashinasida
+- Vaqt mashinasi (66-band) yoqilgan va Hisoblar ekranida alohida sana tanlanmagan bo'lsa, sana tugmasida "Bugun" emas, mashina sanasi chiqadi: "28-noyabr" (yil haqiqiy joriy yildan boshqa bo'lsa "28-noyabr 2025"; `Calc.sanaTugmaMatni(vaqtM.sana, Calc.bugun())`). `aria-label`: "Sana: 28-noyabr. Boshqa sanani tanlash". Tugma ko'rinishi neytral qoladi (yashil emas): bu tanlangan qo'shimcha sana emas, mashinaning "bugun"i.
+- Rejimda 49-band bo'yicha boshqa sana tanlansa — avvalgidek o'sha sana ("15-noyabr", yashil). Rejim o'chiq bo'lsa hech narsa o'zgarmagan ("Bugun").
+- Sana oynasidagi "Bugun" chipi o'zgarmadi (rejimda u mashina sanasini tanlaydi) — topshiriqda faqat tugma.
+
+### 67.2. Qarzlar brauzer sinovi (`tools/qarz-odam-brauzer-sinovi.js`)
+- **Muammo:** ilova muddat sanasini boshqa yilda bo'lsa yil bilan yozadi ("5-yanvar 2027") — bu to'g'ri. Sinov esa yilsiz qolipni kutgani uchun dekabrda (bugun + 30 kun keyingi yilga o'tganda) yiqilardi; yanvar boshida "2 kun o'tgan" muddat ham shunday yiqilishi mumkin edi.
+- **Tuzatish:** sana bor 4 ta tekshiruvda (shu hafta, "Muddat: …", "2 kun o'tgan · …", "3 kun qoldi · …") kutilgan matn ilovaning o'z formatlash funksiyasi bilan hisoblanadi (`Calc.sanaTugmaMatni`, `ui.js` dagi `kunNomi` bilan bir xil format) va aniq tenglik bilan solishtiriladi.
+- **Soxta "bugun":** sinov endi uch sanada yuradi — haqiqiy bugun (yorug' va qorong'i), **20-dekabr 2026** (muddat 2027 ga o'tadi) va **2-yanvar 2027** (o'tgan muddat 2026 da), yorug' rejimda. Soxta sana Playwright `page.clock.setFixedTime` bilan (faqat `Date`; taymerlar odatdagidek). Ro'yxat `SINOV_BUGUNLAR="bugun,2026-12-20,2027-01-02"` bilan almashtiriladi.
+- Ilova kodi o'zgarmadi.
+
+### 67.3. Sinov
+- `tests.html?faqat=mayda tuzatishlar` (1 yangi): matn (mashina sanasi, boshqa yil, rejim o'chiq — "Bugun"), ilova kodi (tugma matni va `aria-label`), qarz sinovi kodi (soxta bugun, uch sana, yilga sezgir qolip qolmagan). Vaqt mashinasi kod testi: `Calc.bugun()` chegarasi 3 → 4 (yangi qator yil uchun haqiqiy bugunni oladi).
+- `tools/vaqt-mashinasi-brauzer-sinovi.js`: rejimda Hisoblar tugmasi matni va `aria-label` mashina sanasi; qaytgandan keyin yana "Bugun".
+- `tools/qarz-odam-brauzer-sinovi.js`: 4 ishga tushirish, 232 tekshiruv, 0 xato.
+- **Tekshirilmagan:** haqiqiy telefon.

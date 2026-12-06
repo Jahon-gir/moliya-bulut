@@ -468,5 +468,28 @@
     return quti;
   }
 
-  global.Diagramma = { donaQatori: donaQatori, dona: dona, ustunli: ustunli, byudjetChizigi: byudjetChizigi, maslahatYashir: maslahatYashir };
+  // Kichik kategoriya aylanasi (65-band, "Taqqoslash"): bo'laklar dona() dagidek Calc.donaBolaklari dan, markazda qisqa jami. Bosilmaydi.
+  // opts: { nom, taqsimot, jami, kategoriya(id), yashirin }
+  function kichikDona(opts) {
+    var VB = 120, C = VB / 2, R = 48, Q = 12, bolaklar = Calc.donaBolaklari(opts.taqsimot).bolaklar;
+    var jamiMatn = opts.yashirin ? '••••' : (bolaklar.length ? Calc.qisqaSum(opts.jami) : '0');
+    var q = el('div', undefined, 'kd-quti');
+    q.appendChild(el('div', opts.nom, 'kd-nom'));
+    var s = svg('svg', { viewBox: '0 0 ' + VB + ' ' + VB, role: 'img', 'aria-label': opts.nom + ': jami ' + (opts.yashirin ? 'yashirin' : Calc.sumFormat(opts.jami)) + ', ' + bolaklar.length + ' ta kategoriya' }, 'kd-svg');
+    if (!bolaklar.length) s.appendChild(svg('circle', { cx: C, cy: C, r: R, fill: 'none', 'stroke-width': Q }, 'dona-bosh-halqa'));
+    bolaklar.forEach(function (t) {
+      var k = opts.kategoriya(t.kategoriya_id), rang = toliqRang(k && k.rang);
+      var atr = { cx: C, cy: C, r: R, fill: 'none', stroke: rang, 'stroke-width': Q, pathLength: 100, transform: 'rotate(-90 ' + C + ' ' + C + ')' };
+      if (bolaklar.length > 1) { atr['stroke-linecap'] = 'round'; atr['stroke-dasharray'] = t.d.toFixed(3) + ' 100'; atr['stroke-dashoffset'] = (-t.bosh).toFixed(3); }
+      var e = svg('circle', atr, 'kd-tilim'); e.setAttribute('data-kategoriya', t.kategoriya_id);
+      s.appendChild(e);
+    });
+    var m = svg('text', { x: C, y: C + 6, 'text-anchor': 'middle' }, 'kd-markaz'); m.textContent = jamiMatn;
+    m.style.fontSize = Math.min(18, Math.floor(80 / (jamiMatn.length * 0.6))) + 'px';
+    s.appendChild(m);
+    q.appendChild(s);
+    return q;
+  }
+
+  global.Diagramma = { donaQatori: donaQatori, dona: dona, kichikDona: kichikDona, ustunli: ustunli, byudjetChizigi: byudjetChizigi, maslahatYashir: maslahatYashir };
 })(typeof window !== 'undefined' ? window : this);

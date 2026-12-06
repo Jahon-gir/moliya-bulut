@@ -266,8 +266,8 @@ var StatSof = (function () {
   }
 
   // ---- 9) Hammasi | Haqiqiy | Taqqoslash (TZ-sinxronlash.md 64-band) ----
-  // Bitta umumiy tanlov (Asosiy "Naqd pul oqimi" va Statistika). Saqlash ui.js da (qurilmada, REJIM_KALITI); bu yerda faqat matnni tekshirish.
-  // Hammasi — hozirgi qoida (yozuvlar + Calc.qarzYozuvlari). Haqiqiy — Calc.qarzYozuvlari dan keladigan HAMMA qator chiqariladi (qarz olish/berish va
+  // Bitta umumiy tanlov (Asosiy "Kategoriyalar" kartasi va Statistika; 65-band). Saqlash ui.js da (qurilmada, REJIM_KALITI); bu yerda faqat matnni tekshirish.
+  // Hammasi (ekranda "Umumiy", 65-band; saqlanadigan qiymat 'hammasi' o'zgarmadi) — hozirgi qoida (yozuvlar + Calc.qarzYozuvlari). Haqiqiy — Calc.qarzYozuvlari dan keladigan HAMMA qator chiqariladi (qarz olish/berish va
   // qaytarishlar); komissiyalar oddiy xarajat yozuvi (qarz_bog_id / bog_id) bo'lgani uchun xarajatda QOLADI. O'tkazma hech bir holatda kirmaydi (Calc.hisobot).
   var REJIMLAR = ['hammasi', 'haqiqiy', 'taqqoslash'];
   var REJIM_KALITI = 'moliya-oqim-rejim';   // "moliya-" bilan: "PINni unutdim" tozalashi uni ham o'chiradi; sinxron va zaxiraga kirmaydi
@@ -295,6 +295,24 @@ var StatSof = (function () {
     function bir(y) { var j = Calc.oyJami(y, oy); return { daromad: j.daromad, xarajat: j.xarajat, sof: j.qoldiq }; }
     var a = bir(rejimYozuvlari(yozuvlar, qarzlar, 'hammasi')), b = bir(rejimYozuvlari(yozuvlar, qarzlar, 'haqiqiy'));
     return { hammasi: a, haqiqiy: b, farq: { daromad: a.daromad - b.daromad, xarajat: a.xarajat - b.xarajat, sof: a.sof - b.sof }, qarz: qarzHarakati(qarzlar, c.dan, c.gacha) };
+  }
+  // Asosiy "Kategoriyalar" kartasi (65-band): tanlangan tur (xarajat | daromad) va davr uchun Umumiy va Haqiqiy taqsimot.
+  // Haqiqiy — rejimYozuvlari('haqiqiy') bilan (qarz kategoriyalari yo'q, foizlar qolganlarga nisbatan Calc.hisobot da qayta hisoblanadi; komissiya qoladi).
+  // chiqarildi — Umumiy dagi qarz kategoriyalari ("Berilgan qarz" / "Olingan qarz": qarz va uning qaytarishlari birga) summasi bilan.
+  // qatorlar — taqqoslash ro'yxati (Umumiy tartibida): haqiqiy null — qarz kategoriyasi ("—").
+  function kategoriyaRejimi(yozuvlar, qarzlar, dan, gacha, tur) {
+    var x = tur === 'daromad' ? 'daromad' : 'xarajat';
+    function bir(rejim) {
+      var h = Calc.hisobot(rejimYozuvlari(yozuvlar, qarzlar, rejim), dan, gacha, '');
+      return { jami: h[x], taqsimot: x === 'daromad' ? h.daromadTaqsimoti : h.xarajatTaqsimoti };
+    }
+    var u = bir('hammasi'), q = bir('haqiqiy'), hq = {};
+    q.taqsimot.forEach(function (t) { hq[t.kategoriya_id] = t.summa; });
+    return {
+      umumiy: u, haqiqiy: q,
+      chiqarildi: u.taqsimot.filter(function (t) { return Calc.qarzKategoriyami(t.kategoriya_id); }).map(function (t) { return { kategoriya_id: t.kategoriya_id, summa: t.summa }; }),
+      qatorlar: u.taqsimot.map(function (t) { return { kategoriya_id: t.kategoriya_id, umumiy: t.summa, haqiqiy: Calc.qarzKategoriyami(t.kategoriya_id) ? null : (hq[t.kategoriya_id] || 0) }; })
+    };
   }
   // Kichik aylana: daromad va xarajat ulushi (foiz, yig'indisi 100); ikkalasi 0 bo'lsa bo'sh
   function aylanaUlushi(daromad, xarajat) {
@@ -336,6 +354,6 @@ var StatSof = (function () {
     taqqosla: taqqosla, kunlikOrtacha: kunlikOrtacha, engQimmatKun: engQimmatKun, kategoriyaFarqi: kategoriyaFarqi,
     tejash: tejash, engKattaXarajatlar: engKattaXarajatlar, engKamKunlar: engKamKunlar, qarzHisoboti: qarzHisoboti, qisqaSana: qisqaSana, qisqaK: qisqaK,
     belgiliRaqam: belgiliRaqam, foizMatni: foizMatni, oyXarajati: oyXarajati, oyDaromadi: oyDaromadi,
-    REJIMLAR: REJIMLAR, REJIM_KALITI: REJIM_KALITI, rejimTanlovi: rejimTanlovi, rejimYozuvlari: rejimYozuvlari, qarzHarakati: qarzHarakati, rejimTaqqoslash: rejimTaqqoslash, aylanaUlushi: aylanaUlushi
+    REJIMLAR: REJIMLAR, REJIM_KALITI: REJIM_KALITI, rejimTanlovi: rejimTanlovi, rejimYozuvlari: rejimYozuvlari, qarzHarakati: qarzHarakati, rejimTaqqoslash: rejimTaqqoslash, aylanaUlushi: aylanaUlushi, kategoriyaRejimi: kategoriyaRejimi
   };
 })();

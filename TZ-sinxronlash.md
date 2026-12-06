@@ -2228,3 +2228,37 @@ Umumiy to'lov (60) uch jihatdan yaxshilandi: sana va vaqtni tanlash, Tarixda bit
 - Bo'lak qatoridagi summa — shu to'lov bo'lagi (qarzning to'liq summasi emas): bo'laklar yig'indisi jami summaga teng.
 - Bo'lak qatorlari bosilmaydi (faqat ko'rsatish).
 - Tarixdagi guruh qatori hisob filtriga hisob bo'yicha bo'ysunadi (bo'laklar bir hisobda); qidiruv kishi ismi bo'yicha.
+
+## 64. Haqiqiy daromad/xarajat almashtirgichi (0.67.0)
+
+**Maqsad.** Qarz olish va qaytarish "Naqd pul oqimi"da daromad va xarajat bo'lib ko'rinadi (19/27-band qoidasi), shuning uchun oyning haqiqiy natijasi buziladi (masalan, 5 mln qarz olinsa daromad 5 mln ga oshadi). Endi foydalanuvchi uch holatdan birini tanlaydi. **Server va sxema o'zgarmaydi** (yangi maydon yo'q, `SXEMA_VERSIYASI` 9 qoladi).
+
+### 64.1. Joyi va tanlov
+- Segmentli tugma "Hammasi | Haqiqiy | Taqqoslash" (har tugma ≥ 44 px, tanlangani `--asosiy` fonda, `aria-pressed`, guruh `aria-label`): Asosiy sahifada "Naqd pul oqimi" kartasida oy tanlagichi ostida; Statistikada oy chiplari ostida.
+- Tanlov BITTA umumiy: Asosiy va Statistikada bir xil. Faqat shu qurilmada eslab qolinadi (`localStorage`, kalit `moliya-oqim-rejim`); IndexedDB, sinxron, zaxira va eksportga kirmaydi. Xotira ishlamasa yoki qiymat yaroqsiz bo'lsa — "Hammasi".
+
+### 64.2. Uch holat
+1. **Hammasi** — avvalgi xatti-harakat, hech narsa o'zgarmaydi (`yozuvlar + Calc.qarzYozuvlari`).
+2. **Haqiqiy** — `Calc.qarzYozuvlari` dan keladigan HAMMA qator chiqariladi: qarz olish, qarz berish va ularning qaytarishlari (o'chirilmagan to'lovlar). Oddiy xarajat yozuvi bo'lgan komissiyalar — qarz komissiyasi (`qarz_bog_id`) va o'tkazma komissiyasi (`bog_id`) — xarajat bo'lib QOLADI. O'tkazma avvalgidek hech qachon kirmaydi. Asosiyda Xarajat/Daromad/Sof balans kataklari va "Kategoriyalar" doirasi qarzsiz hisoblanadi; Statistikadagi barcha kartalar (grafik, o'rtacha, eng qimmat kun, kategoriyalar farqi, tejash, eng katta/kam) qarzsiz. Pastda "Qarzlar (hisobga kirmadi)" bloki: tanlangan oyda olingan, qaytarilgan, berilgan, qaytarib olingan qarz summalari.
+3. **Taqqoslash** — ikkita kichik aylana yonma-yon ("Hammasi" va "Haqiqiy": daromad yashil `#1D9E75`, xarajat to'q sariq `#D85A30`, markazda sof natija qisqa ko'rinishda), ostida jadval: Daromad / Xarajat / Sof natija × Hammasi / Haqiqiy (so'msiz raqamlar, "Summalar so'mda."). Eng pastda "Farqi — qarzlar": daromaddagi farq (olingan + qaytarib olingan), xarajatdagi farq (berilgan + qaytarilgan) va sof natijadagi farq.
+
+### 64.3. Hisob (sof funksiyalar, `js/stat-sof.js`, DOM yo'q)
+- `StatSof.rejimTanlovi(matn)` — yaroqli holat yoki 'hammasi'.
+- `StatSof.rejimYozuvlari(yozuvlar, qarzlar, rejim)` — 'haqiqiy' da faqat oddiy yozuvlar, aks holda `+ Calc.qarzYozuvlari`.
+- `StatSof.qarzHarakati(qarzlar, dan, gacha)` — AYNAN `Calc.qarzYozuvlari` qatorlaridan (id `q:` — qarzning o'zi, `t:` — to'lov; kirim/chiqim bo'yicha), shuning uchun "Hammasi − Haqiqiy" farqiga teng.
+- `StatSof.rejimTaqqoslash(yozuvlar, qarzlar, oy)` — ikki holatning `Calc.oyJami` natijasi, farq va qarz harakati. `StatSof.aylanaUlushi` — aylana foizlari.
+- Ko'rinish qismlari (`Stat.rejimTugmalari`, `Stat.qarzlarBloki`, `Stat.taqqoslashBloki`) `js/stat.js` da, Asosiy va Statistika ularni birga ishlatadi. Yashirin summa rejimida hamma raqam "••••".
+- **Tegilmadi:** Byudjet, Tarix (oy va kun jamlari), Hisobot ekrani, AI yordamchi, hisob qoldig'i va umumiy balans — avvalgidek.
+
+### 64.4. Sinov
+- `tests.html?faqat=haqiqiy` (6 yangi, faqat uydirma raqamlar): tanlov matni (yaroqsizda "Hammasi"); 5 mln qarz olib qaytarilganda Haqiqiy natija qarzsiz holat bilan bir xil, Hammasi esa 5 mln ni daromad va xarajatga qo'shadi; komissiyalar (`qarz_bog_id` va `bog_id`) uch holatda ham xarajatda; o'tkazma hech bir holatda kirmaydi; qarzlar bloki raqamlari, davr chegarasi, o'chirilgan to'lov kirmasligi, farq = Hammasi − Haqiqiy; ko'rinish (tugmalar, blok, 2 aylana, jadval, yashirin summa); kod tekshiruvi (tanlov faqat `localStorage` da, baza/sinxron/zaxira kodi kalitni bilmaydi, Tarix va hisob qoldig'i o'zgarmagan, 44 px). Statistika kod testi `yozuvlar: rejimYozuvlari` ga moslandi. Eski testlardagi versiya `0\.66\.0` → `0\.67\.0`.
+- `tools/haqiqiy-brauzer-sinovi.js` (yangi, 68 tekshiruv, 360 px yorug'/qorong'i, haqiqiy ilova, uydirma ism): uch holat raqamlari, qarzlar bloki, Kategoriyalar doirasida qarz yo'qligi, taqqoslash jadvali va yonma-yon aylanalar, qayta ochilganda eslab qolish, Statistikada bir xil tanlov, IndexedDB da tanlov yo'qligi, umumiy balans o'zgarmasligi, xotira ishlamasa "Hammasi", gorizontal surilish yo'q, matn tugmaga sig'adi.
+- **Tekshirilmagan:** haqiqiy telefon.
+
+### 64.5. Qabul qilingan taxminlar
+- "Aylana grafik" — Asosiydagi "Kategoriyalar" doirasi: "Haqiqiy" da undan "Olingan qarz"/"Berilgan qarz" chiqadi; "Taqqoslash" da u "Hammasi" bo'yicha qoladi.
+- Taqqoslashdagi kichik aylanalar daromad va xarajat ulushini ko'rsatadi (kategoriyalar emas).
+- Statistikada "Taqqoslash" tanlanganda boshqa kartalar "Hammasi" bo'yicha qoladi; taqqoslash va qarzlar bloki grafik kartasi ostidagi alohida kartada, tanlangan oy uchun.
+- Oy ro'yxati (qaysi oylarni tanlash mumkin) uch holatda ham bir xil (barcha yozuvlar, qarzlar bilan).
+- "Qarzlar (hisobga kirmadi)" bloki qarz amali bo'lmagan oyda ham chiqadi (nollar va "Bu oyda qarz amali yo'q.").
+- Tarix, Hisobot ekrani va AI yordamchi o'zgarmadi (topshiriqda faqat Asosiy va Statistika).

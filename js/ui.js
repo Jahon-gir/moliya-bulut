@@ -147,6 +147,16 @@
   function hisobotYozuvlari() {
     return malumot.qarzlar.length ? malumot.yozuvlar.concat(Calc.qarzYozuvlari(malumot.qarzlar)) : malumot.yozuvlar;
   }
+  // "Hammasi | Haqiqiy | Taqqoslash" (TZ-sinxronlash.md 64): bitta umumiy tanlov — Asosiy "Naqd pul oqimi" va Statistika. Faqat shu qurilmada
+  // (localStorage); sinxronga, zaxiraga va eksportga kirmaydi. Xotira ishlamasa yoki qiymat yaroqsiz bo'lsa — "Hammasi".
+  function oqimRejiminiOl() {
+    try { return StatSof.rejimTanlovi(localStorage.getItem(StatSof.REJIM_KALITI)); } catch (e) { return 'hammasi'; }
+  }
+  function oqimRejiminiSaqla(r) {
+    try { localStorage.setItem(StatSof.REJIM_KALITI, r); } catch (e) { /* xotira ishlamasa ham ekran ishlayveradi */ }
+  }
+  // Tanlovga qarab hisobot yozuvlari: faqat "Haqiqiy" da qarz amallari qo'shilmaydi (Byudjet, Tarix va hisob qoldig'i bunga tegmaydi)
+  function rejimYozuvlari() { return StatSof.rejimYozuvlari(malumot.yozuvlar, malumot.qarzlar, oqimRejiminiOl()); }
   function kategoriyaOl(id) {
     if (Calc.qarzKategoriyami(id)) return Calc.QARZ_KATEGORIYALAR.filter(function (k) { return k.id === id; })[0];
     return malumot.kategoriyalar.filter(function (k) { return k.id === id; })[0];
@@ -2648,7 +2658,10 @@
   function statistikaEkrani() {
     return [orqagaTugmasi(), el('h1', 'Statistika')].concat(Stat.bloklar({
       qarzlar: function () { return malumot.qarzlar; },   // Qarz hisoboti kartasi (mavjud Calc qarz funksiyalari)
-      yozuvlar: hisobotYozuvlari,   // qarz amallari ham (Olingan qarz — kirim, Berilgan qarz — chiqim): Asosiy "Naqd pul oqimi" bilan bir xil
+      yozuvlar: rejimYozuvlari,   // "Hammasi"/"Taqqoslash": qarz amallari ham (Olingan qarz — kirim, Berilgan qarz — chiqim); "Haqiqiy": qarzsiz (TZ 64)
+      oddiyYozuvlar: function () { return malumot.yozuvlar; },   // taqqoslash kartasi uchun (qarz qatorlarini StatSof o'zi qo'shadi)
+      rejim: oqimRejiminiOl,
+      rejimniTanla: function (r) { oqimRejiminiSaqla(r); chizish(statistikaEkrani(), true); },
       kategoriya: kategoriyaOl,
       belgi: function (k, o) { return kategBadge(k, o); },
       pul: pul,
@@ -5440,7 +5453,14 @@
     sel.addEventListener('change', function () { asosiyOy = sel.value; asosiyniQayta(); });
     bosh.appendChild(sel);
     k.appendChild(bosh);
-    var oj = Calc.oyJami(hisobotYozuvlari(), asosiyOy);
+    var rejim = oqimRejiminiOl();
+    k.appendChild(Stat.rejimTugmalari(rejim, function (r) { oqimRejiminiSaqla(r); asosiyniQayta(); }, 'asosiy-rejim'));
+    var rjO = { pul: pul, yashirin: malumot.balansYashirin };
+    if (rejim === 'taqqoslash') {   // ikki kichik aylana, jadval va "Farqi — qarzlar"
+      k.appendChild(Stat.taqqoslashBloki(StatSof.rejimTaqqoslash(malumot.yozuvlar, malumot.qarzlar, asosiyOy), rjO, 'oqim-taqqoslash'));
+      return k;
+    }
+    var oj = Calc.oyJami(rejimYozuvlari(), asosiyOy);
     var b = tugma(undefined, 'oqim-qator', function () { hisobotniOchish(asosiyOy); });
     b.id = 'oqim-qator';
     b.setAttribute('aria-label', 'Hisobotni ochish: ' + OY_NOMLARI_UI[parseInt(asosiyOy.slice(5, 7), 10) - 1] + ' ' + asosiyOy.slice(0, 4));
@@ -5462,6 +5482,10 @@
     sof.appendChild(oqimRaqami(oj.qoldiq, true, 'oqim-raqam oqim-sof-raqam'));
     b.appendChild(sof);
     k.appendChild(b);
+    if (rejim === 'haqiqiy') {   // pastda: chiqarib tashlangan qarz amallari
+      var c = Calc.davrChegarasi('oy', asosiyOy + '-01');
+      k.appendChild(Stat.qarzlarBloki(StatSof.qarzHarakati(malumot.qarzlar, c.dan, c.gacha), rjO, 'oqim-qarz-chiqarildi'));
+    }
     return k;
   }
 
@@ -5532,7 +5556,7 @@
     var birinchi = hisobotYozuvlari().reduce(function (a, y) { return !a || y.sana < a ? y.sana : a; }, '');
     var oylar = Calc.oqimOylari(birinchi, Calc.bugun());
     if (oylar.indexOf(asosiyOy) === -1) asosiyOy = oylar[0];
-    var davr = Calc.hisobotDavri('oy', asosiyOy + '-01'), h = Calc.hisobot(hisobotYozuvlari(), davr.dan, davr.gacha, '');
+    var davr = Calc.hisobotDavri('oy', asosiyOy + '-01'), h = Calc.hisobot(rejimYozuvlari(), davr.dan, davr.gacha, '');   // "Haqiqiy" da qarz kategoriyalari yo'q
     var xarajat = asosiyTur === 'xarajat', taqsimot = xarajat ? h.xarajatTaqsimoti : h.daromadTaqsimoti;
 
     // sarlavha: nom, kichik son belgisi (tanlangan oy va turdagi, yozuvi bor kategoriyalar soni), "Hammasi"

@@ -455,9 +455,106 @@ var Stat = (function () {
     return k;
   }
 
-  function bloklar(h) {
-    return [oyChiplari(h), grafikKartasi(h), ortachaKartasi(h), qimmatKartasi(h), farqKartasi(h), tejashKartasi(h), enKartasi(h), qarzKartasi(h)];
+  // ---- Hammasi | Haqiqiy | Taqqoslash (TZ-sinxronlash.md 64-band): Asosiy va Statistika uchun umumiy qismlar ----
+  // Hisob StatSof da; saqlash ui.js da. o = { pul(n) -> matn yoki '••••', yashirin: bool }
+  var REJIM_NOMI = { hammasi: 'Hammasi', haqiqiy: 'Haqiqiy', taqqoslash: 'Taqqoslash' };
+  function rejimTugmalari(rejim, tanla, id) {
+    var q = el('div', undefined, 'rejim-tugmalari'); q.setAttribute('role', 'group'); q.setAttribute('aria-label', 'Hisoblash usuli: qarzlar bilan yoki qarzsiz');
+    if (id) q.id = id;
+    StatSof.REJIMLAR.forEach(function (r) {
+      var b = tugma(REJIM_NOMI[r], 'rejim-tugma', function () { if (r !== rejim) tanla(r); });
+      b.setAttribute('aria-pressed', String(r === rejim)); b.setAttribute('data-rejim-tanlov', r);
+      q.appendChild(b);
+    });
+    return q;
+  }
+  function soz(n, belgili, yashirin) {   // so'msiz raqam: "8 400 000", belgili "+1 000" / "−1 000"
+    if (yashirin) return '••••';
+    var t = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (n < 0 ? '−' : belgili && n > 0 ? '+' : '') + t;
+  }
+  function rjQator(nom, matn, klass, kalit) {
+    var r = el('div', undefined, 'rj-qator'); if (kalit) r.setAttribute('data-rj', kalit);
+    r.appendChild(el('span', nom, 'rj-nom'));
+    r.appendChild(el('strong', matn, 'rj-summa' + (klass ? ' ' + klass : '')));
+    return r;
+  }
+  // Haqiqiy holatda pastda: "Qarzlar (hisobga kirmadi)" — davrdagi olingan, qaytarilgan, berilgan, qaytarib olingan
+  function qarzlarBloki(qh, o, id) {
+    var b = el('div', undefined, 'rj-blok'); if (id) b.id = id;
+    b.appendChild(el('div', 'Qarzlar (hisobga kirmadi)', 'rj-sarlavha'));
+    [['olingan', 'Olingan'], ['qaytarilgan', 'Qaytarilgan'], ['berilgan', 'Berilgan'], ['qaytaribOlingan', 'Qaytarib olingan']].forEach(function (x) {
+      b.appendChild(rjQator(x[1], soz(qh[x[0]], false, o.yashirin), '', x[0]));
+    });
+    if (!qh.bor) b.appendChild(el('p', 'Bu oyda qarz amali yo\'q.', 'xira rj-izoh'));
+    return b;
+  }
+  // Kichik aylana: daromad (yashil) va xarajat (to'q sariq) ulushi, markazda sof natija (qisqa)
+  function kichikAylana(nom, j, o) {
+    var u = StatSof.aylanaUlushi(j.daromad, j.xarajat), R = 34, C = 2 * Math.PI * R;
+    var q = el('div', undefined, 'rj-aylana');
+    q.appendChild(el('div', nom, 'rj-aylana-nom'));
+    var s = svg('svg', { viewBox: '0 0 88 88', width: 88, height: 88, role: 'img', 'aria-label': nom + ': daromad ' + o.pul(j.daromad) + ', xarajat ' + o.pul(j.xarajat) + ', sof natija ' + o.pul(j.sof) });
+    s.appendChild(svg('circle', { cx: 44, cy: 44, r: R, fill: 'none', 'stroke-width': 10 }, 'rj-halqa'));
+    if (!u.bosh) {
+      var d = C * u.daromad / 100;
+      if (u.daromad > 0) s.appendChild(svg('circle', { cx: 44, cy: 44, r: R, fill: 'none', 'stroke-width': 10, 'stroke-dasharray': d + ' ' + (C - d), transform: 'rotate(-90 44 44)' }, 'rj-d'));
+      if (u.xarajat > 0) s.appendChild(svg('circle', { cx: 44, cy: 44, r: R, fill: 'none', 'stroke-width': 10, 'stroke-dasharray': (C - d) + ' ' + d, 'stroke-dashoffset': -d, transform: 'rotate(-90 44 44)' }, 'rj-x'));
+    }
+    var t = svg('text', { x: 44, y: 49, 'text-anchor': 'middle' }, 'rj-markaz'); t.textContent = o.yashirin ? '••••' : (j.sof < 0 ? '−' : j.sof > 0 ? '+' : '') + StatSof.qisqaK(j.sof);
+    s.appendChild(t);
+    q.appendChild(s);
+    return q;
+  }
+  // Taqqoslash: ikki kichik aylana, jadval (Daromad / Xarajat / Sof natija × Hammasi / Haqiqiy), eng pastda "Farqi — qarzlar"
+  function taqqoslashBloki(t, o, id) {
+    var b = el('div', undefined, 'rj-taqqoslash'); if (id) b.id = id;
+    var juft = el('div', undefined, 'rj-aylanalar');
+    juft.appendChild(kichikAylana('Hammasi', t.hammasi, o)); juft.appendChild(kichikAylana('Haqiqiy', t.haqiqiy, o));
+    b.appendChild(juft);
+    var leg = el('div', undefined, 'rj-legenda');
+    [['rj-nuqta-d', 'Daromad'], ['rj-nuqta-x', 'Xarajat']].forEach(function (x) { var s = el('span'); s.appendChild(el('i', undefined, 'rj-nuqta ' + x[0])); s.appendChild(document.createTextNode(x[1])); leg.appendChild(s); });
+    b.appendChild(leg);
+    var jad = el('table', undefined, 'rj-jadval');
+    var bosh = el('tr'); [['', ''], ['Hammasi', ''], ['Haqiqiy', '']].forEach(function (x) { var th = el('th', x[0]); th.scope = 'col'; bosh.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(bosh); jad.appendChild(thead);
+    var tbody = el('tbody');
+    [['daromad', 'Daromad', false, 'st-yashil'], ['xarajat', 'Xarajat', false, 'st-qizil'], ['sof', 'Sof natija', true, '']].forEach(function (x) {
+      var tr = el('tr'); tr.setAttribute('data-rj', x[0]);
+      var th = el('th', x[1]); th.scope = 'row'; tr.appendChild(th);
+      ['hammasi', 'haqiqiy'].forEach(function (r) {
+        var v = t[r][x[0]], k = x[0] === 'sof' ? (v > 0 ? 'st-yashil' : v < 0 ? 'st-qizil' : '') : x[3];
+        tr.appendChild(el('td', soz(v, x[2], o.yashirin), k));
+      });
+      tbody.appendChild(tr);
+    });
+    jad.appendChild(tbody);
+    b.appendChild(jad);
+    b.appendChild(el('p', 'Summalar so\'mda.', 'xira rj-izoh'));
+    var f = el('div', undefined, 'rj-blok'); f.setAttribute('data-rj-blok', 'farq');
+    f.appendChild(el('div', 'Farqi — qarzlar', 'rj-sarlavha'));
+    f.appendChild(rjQator('Daromadda: olingan + qaytarib olingan', soz(t.farq.daromad, true, o.yashirin), t.farq.daromad ? 'st-yashil' : '', 'farq-daromad'));
+    f.appendChild(rjQator('Xarajatda: berilgan + qaytarilgan', soz(-t.farq.xarajat, true, o.yashirin), t.farq.xarajat ? 'st-qizil' : '', 'farq-xarajat'));
+    f.appendChild(rjQator('Sof natijada', soz(t.farq.sof, true, o.yashirin), t.farq.sof > 0 ? 'st-yashil' : t.farq.sof < 0 ? 'st-qizil' : '', 'farq-sof'));
+    b.appendChild(f);
+    return b;
+  }
+  // Statistika: tanlangan oy uchun rejim kartasi (Haqiqiy — qarzlar bloki, Taqqoslash — taqqoslash). Hammasi da yo'q.
+  function rejimKartasi(h) {
+    var rejim = h.rejim ? h.rejim() : 'hammasi';
+    if (rejim === 'hammasi') return null;
+    var oy = holat.sana.slice(0, 7), t = StatSof.rejimTaqqoslash(h.oddiyYozuvlar(), h.qarzlar ? h.qarzlar() : [], oy), o = { pul: h.pul, yashirin: yashirinMi(h) };
+    var k = karta('st-rejim');
+    k.appendChild(sarlavha(rejim === 'haqiqiy' ? 'Haqiqiy natija' : 'Hammasi va Haqiqiy', el('span', oyNomi(oy, h.bugun()), 'xira')));
+    if (rejim === 'haqiqiy') k.appendChild(qarzlarBloki(t.qarz, o, 'stat-qarz-chiqarildi'));
+    else k.appendChild(taqqoslashBloki(t, o, 'stat-taqqoslash'));
+    return k;
   }
 
-  return { boshlash: boshlash, bloklar: bloklar, holat: function () { return holat; } };
+  function bloklar(h) {
+    var rj = h.rejimniTanla ? rejimTugmalari(h.rejim(), h.rejimniTanla, 'stat-rejim') : null;
+    return [oyChiplari(h), rj, grafikKartasi(h), rejimKartasi(h), ortachaKartasi(h), qimmatKartasi(h), farqKartasi(h), tejashKartasi(h), enKartasi(h), qarzKartasi(h)].filter(Boolean);
+  }
+
+  return { boshlash: boshlash, bloklar: bloklar, holat: function () { return holat; }, rejimTugmalari: rejimTugmalari, qarzlarBloki: qarzlarBloki, taqqoslashBloki: taqqoslashBloki };
 })();

@@ -11,6 +11,9 @@
   // Vaqt mashinasi (TZ-sinxronlash.md 66-band): { sana, vaqt } yoki null. FAQAT xotirada: sahifa yangilansa o'chadi; localStorage, zaxira va serverga yozilmaydi.
   // Yoqilganda malumot.yozuvlar va malumot.qarzlar — Calc.vaqtMashinasi natijasi (bazadagi asl ma'lumot o'zgarmaydi), "bugun" esa tanlangan sana.
   var vaqtM = null;
+  // Birma-bir yurish (68-band): { boshi: { sana, vaqt }, k, taymer, yonish: { hisobId: 'kirim' | 'chiqim' }, yonishVaqti } yoki null. Faqat xotirada.
+  var vmYurish = null;
+  var xom = { yozuvlar: [], qarzlar: [] };   // bazadan oxirgi o'qilgan yozuv va qarzlar (filtrsiz); qadam yurishda baza qayta o'qilmaydi
   function bugunSana() { return vaqtM ? vaqtM.sana : Calc.bugun(); }
   var stek = [];           // bo'lim ichidagi ochiq ekranlar: [{ yasash, forma }]; "Orqaga" oxirgisini yopadi
   // Hisobot bo'limi holati: tur ('kun' | 'hafta' | 'oy' | 'yil' | 'davr'), davrdagi sana (davr bo'lmasa), erkin davr dan/gacha,
@@ -1547,6 +1550,8 @@
     royxat.forEach(function (h) {
       var q = tugma(undefined, 'yozuv hisob-qatori', function () { ochish(function () { return hisobShakli(h); }, true); });
       q.setAttribute('data-hisob', h.id);
+      var yon = vmYonishi(h.id);   // Vaqt mashinasi qadamida o'zgargan hisob (68-band)
+      if (yon) q.classList.add('vm-yonish-' + yon);
       q.appendChild(hisobBadge(h, 38));
       var chap = el('div', undefined, 'yozuv-chap');
       chap.appendChild(el('div', h.nom, 'yozuv-nom'));
@@ -2546,8 +2551,13 @@
   }
   function vmMatni() { return Calc.vaqtMashinasiMatni(vaqtM, Calc.bugun()); }
   // Rejimni yoqadi (c = { sana, vaqt }) yoki o'chiradi (null): ma'lumot bazadan qayta o'qilib filtrlanadi, oy tanlovlari tanlangan (yoki bugungi) oyga o'tadi
+  // Filtr bitta joyda: chegara (berilmasa — vaqtM) bo'yicha xom ma'lumotning ko'rinishi
+  function vmFiltr(chegara) { return Calc.vaqtMashinasi(xom, chegara === undefined ? vaqtM : chegara); }
+  function vmFiltrla() { var k = vmFiltr(); malumot.qarzlar = k.qarzlar; malumot.yozuvlar = k.yozuvlar; }
   function vaqtMashinasiniQoy(c) {
+    vmToxtat();
     vaqtM = c ? { sana: c.sana, vaqt: c.vaqt } : null;
+    vmYurish = c ? { boshi: { sana: c.sana, vaqt: c.vaqt }, k: 0, taymer: null, yonish: {}, yonishVaqti: 0 } : null;
     document.body.classList.toggle('vaqt-mashinasi', !!vaqtM);
     var plus = document.querySelector('.nav-qoshish');
     if (plus) { if (vaqtM) plus.setAttribute('aria-disabled', 'true'); else plus.removeAttribute('aria-disabled'); }
@@ -2604,6 +2614,157 @@
       oyna.appendChild(tugmalar);
     }, 'vm-oyna');
   }
+  // ---- Birma-bir yurish (68-band) ----
+  var VM_QADAM_MS = 1300;
+  var VM_OXIRI_XABARI = 'Hozirgi vaqtga yetdingiz';
+  function vmAmallari() { return vmYurish ? Calc.vaqtAmallari(xom, vmYurish.boshi, Calc.hozir()) : []; }
+  // Ekranni ma'lumot bazadan qayta o'qilmasdan, aylantirish joyini saqlab qayta chizadi
+  function vmQaytaChiz() {
+    var ust = stek[stek.length - 1];
+    if (ust) { if (!ust.forma) chizish(ust.yasash(), true); }
+    else if (bolimlar[joriy] && joriy !== 'qoshish') chizish(bolimlar[joriy](malumot), true);
+  }
+  // k-qadamga o'tadi: chegara, filtr, oylar, "yonish" (Hisoblar ekrani) va qayta chizish. Oxirgi qadamga oldinga kelinsa — xabar va to'xtash
+  function vmQadam(k) {
+    if (!vmYurish) return;
+    var am = vmAmallari(), n = am.length, eski = vmYurish.k;
+    k = Math.max(0, Math.min(k, n));
+    var eskiSana = vaqtM.sana;
+    vmYurish.k = k;
+    vaqtM = Calc.vaqtQadami(vmYurish.boshi, am, k);
+    if (vaqtM.sana !== eskiSana) {
+      if (vaqtM.sana.slice(0, 7) !== eskiSana.slice(0, 7)) { tarixOy = vaqtM.sana.slice(0, 7); asosiyOy = tarixOy; }
+      hisobotHolat.sana = null;
+      Stat.boshlash(vaqtM.sana);
+    }
+    vmFiltrla();
+    vmYurish.yonish = {};
+    if (k > 0) vmOzgarish(am, k).forEach(function (o) { vmYurish.yonish[o.hisob.id] = o.farq > 0 ? 'kirim' : 'chiqim'; });
+    vmYurish.yonishVaqti = Date.now();
+    vmQaytaChiz();
+    if (k === n && k > eski) { vmToxtat(); qisqaXabar(VM_OXIRI_XABARI); }
+  }
+  // k-amal o'zgartirgan hisoblar (k-1 va k qadamlar orasidagi farq)
+  function vmOzgarish(am, k) {
+    return Calc.qadamOzgarishi(malumot.hisoblar, vmFiltr(Calc.vaqtQadami(vmYurish.boshi, am, k - 1)), vmFiltr(Calc.vaqtQadami(vmYurish.boshi, am, k)));
+  }
+  function vmKeyingi() {
+    if (!vmYurish) return;
+    if (vmYurish.k >= vmAmallari().length) { vmToxtat(); qisqaXabar(VM_OXIRI_XABARI); return; }
+    vmQadam(vmYurish.k + 1);
+  }
+  function vmKeyingiKun() {
+    var am = vmAmallari();
+    if (vmYurish.k >= am.length) { qisqaXabar(VM_OXIRI_XABARI); return; }
+    vmQadam(Calc.keyingiKunQadami(vmYurish.boshi, am, vmYurish.k));
+  }
+  function vmOldingiKun() { vmQadam(Calc.oldingiKunQadami(vmYurish.boshi, vmAmallari(), vmYurish.k)); }
+  // Play: har 1.3 soniyada bitta qadam; istalgan boshqa tugma bosilsa (yoki rejim o'chsa) to'xtaydi
+  function vmToxtatTugma(e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b && b.id !== 'vm-ijro') vmToxtat();
+  }
+  function vmToxtat() {
+    if (!vmYurish || !vmYurish.taymer) return;
+    clearInterval(vmYurish.taymer);
+    vmYurish.taymer = null;
+    document.removeEventListener('click', vmToxtatTugma, true);
+    var b = document.getElementById('vm-ijro');
+    if (b) vmIjroKorinishi(b, false);
+  }
+  function vmIjro() {
+    if (!vmYurish) return;
+    if (vmYurish.taymer) { vmToxtat(); return; }
+    if (vmYurish.k >= vmAmallari().length) { qisqaXabar(VM_OXIRI_XABARI); return; }
+    vmYurish.taymer = setInterval(vmKeyingi, VM_QADAM_MS);
+    document.addEventListener('click', vmToxtatTugma, true);
+    vmQadam(vmYurish.k + 1);
+    var b = document.getElementById('vm-ijro');
+    if (b && vmYurish && vmYurish.taymer) vmIjroKorinishi(b, true);
+  }
+  function vmIjroKorinishi(b, ishlayapti) {
+    b.textContent = '';
+    b.appendChild(Ikonlar.chiz(ishlayapti ? 'player-pause' : 'player-play', 26));
+    b.setAttribute('aria-label', ishlayapti ? 'Pauza' : 'Play');
+    b.setAttribute('aria-pressed', String(ishlayapti));
+  }
+  // Panel: 5 ta dumaloq tugma va "3 / 27 amal"
+  function vmPanel(am) {
+    var k = vmYurish.k, n = am.length;
+    var p = el('div', undefined, 'vm-panel');
+    p.id = 'vm-panel';
+    var q = el('div', undefined, 'vm-panel-tugmalar');
+    q.setAttribute('role', 'group');
+    q.setAttribute('aria-label', 'Birma-bir yurish');
+    function t(id, ikon, nom, fn, ochiq, oxiri) {
+      var b = tugma(undefined, 'vm-pt', fn);
+      b.id = id;
+      b.setAttribute('aria-label', nom);
+      b.appendChild(Ikonlar.chiz(ikon, 22));
+      if (!ochiq) b.disabled = true;
+      if (oxiri) b.setAttribute('aria-disabled', 'true');   // oxirida xira, bosilsa "Hozirgi vaqtga yetdingiz"
+      q.appendChild(b);
+      return b;
+    }
+    t('vm-oldingi-kun', 'chevrons-left', 'Oldingi kun', vmOldingiKun, k > 0);
+    t('vm-oldingi', 'chevron-left', 'Oldingi amal', function () { vmQadam(vmYurish.k - 1); }, k > 0);
+    var ijro = tugma(undefined, 'vm-pt vm-ijro', vmIjro);
+    ijro.id = 'vm-ijro';
+    vmIjroKorinishi(ijro, !!vmYurish.taymer);
+    if (!n) ijro.disabled = true;
+    q.appendChild(ijro);
+    t('vm-keyingi', 'chevron-right', 'Keyingi amal', vmKeyingi, n > 0, k >= n);
+    t('vm-keyingi-kun', 'chevrons-right', 'Keyingi kun', vmKeyingiKun, n > 0, k >= n);
+    p.appendChild(q);
+    var h = el('div', k + ' / ' + n + ' amal', 'vm-hisoblagich');
+    h.id = 'vm-hisoblagich';
+    h.setAttribute('aria-live', 'polite');
+    p.appendChild(h);
+    return p;
+  }
+  function vmSumma(n) { return malumot.balansYashirin ? '••••' : raqam(n); }
+  // Kun xulosasi (sariq karta)
+  function vmXulosaKartasi(x) {
+    var d = el('div', undefined, 'vm-xulosa');
+    d.id = 'vm-xulosa';
+    d.appendChild(el('strong', 'Kun yakuni — ' + Calc.sanaTugmaMatni(x.sana, Calc.bugun()) + ': '));
+    // raqamlar qator oxirida bo'linib ketmasin (har bo'lak — nowrap)
+    [x.soni + ' ta amal', ' · ', 'xarajat ' + vmSumma(x.xarajat), ' · ', 'daromad ' + vmSumma(x.daromad)].forEach(function (q, i) { d.appendChild(i % 2 ? document.createTextNode(q) : el('span', q, 'vm-xulosa-bolak')); });
+    return d;
+  }
+  // Joriy amal kartasi: ikon, "08:40 · Xarajat", izoh, summa; ostida o'zgargan hisoblar (nom, ±farq, yangi qoldiq)
+  function vmAmalKartasi(a, ozgarish) {
+    var v = Calc.amalKorinishi(a);
+    var k = karta();
+    k.classList.add('vm-amal');
+    k.id = 'vm-amal';
+    var ust = el('div', undefined, 'vm-amal-ust');
+    var kat = v.kategoriyaId ? kategoriyaOl(v.kategoriyaId) : null;   // qarz amallarida virtual "Olingan/Berilgan qarz"
+    if (v.ishora === 0 && a.tur === 'yozuv') { var o = el('span', undefined, 'belgi-katak vm-otkazma-belgi'); o.appendChild(svgBelgi('almashuv', 23)); ust.appendChild(o); }
+    else ust.appendChild(kategBadge(kat || null, 40));
+    var m = el('div', undefined, 'vm-amal-matn');
+    m.appendChild(el('strong', a.vaqt + ' · ' + v.nom, 'vm-amal-nom'));
+    if (v.izoh) m.appendChild(el('span', v.izoh, 'vm-amal-izoh'));
+    if (v.komissiya) m.appendChild(el('span', 'Komissiya ' + vmSumma(v.komissiya), 'vm-amal-izoh'));
+    ust.appendChild(m);
+    var sm = el('div', v.ishora === 0 ? '—' : (malumot.balansYashirin ? '••••' : (v.ishora > 0 ? '+' : '−') + raqam(v.summa)), 'vm-amal-summa ' + (v.ishora > 0 ? 'plus' : v.ishora < 0 ? 'minus' : 'neytral'));
+    ust.appendChild(sm);
+    k.appendChild(ust);
+    ozgarish.forEach(function (x) {
+      var r = el('div', undefined, 'vm-oz ' + (x.farq > 0 ? 'kirim' : 'chiqim'));
+      r.setAttribute('data-hisob', x.hisob.id);
+      r.appendChild(el('span', x.hisob.nom, 'vm-oz-nom'));
+      r.appendChild(el('span', malumot.balansYashirin ? '••••' : raqam(x.farq, true), 'vm-oz-farq'));
+      r.appendChild(el('span', '→ ' + vmSumma(x.qoldiq), 'vm-oz-qoldiq'));
+      k.appendChild(r);
+    });
+    return k;
+  }
+  // Hisoblar ekrani: shu qadamda o'zgargan hisob qatori qisqa vaqt yonadi (faqat qadamdan keyingi birinchi chizishda)
+  function vmYonishi(hisobId) {
+    return vmYurish && Date.now() - vmYurish.yonishVaqti < 800 ? vmYurish.yonish[hisobId] || '' : '';
+  }
+
   // Faol rejim tasmasi: chapda (bosilsa tanlash oynasi) history ikoni, "Vaqt mashinasi" va "28-noyabr, 08:00 holati"; o'ngda "Hozirgi vaqtga qaytish"
   function vmTasma() {
     var t = el('div', undefined, 'vm-tasma');
@@ -2624,12 +2785,29 @@
     return t;
   }
   // chizish() chaqiradi: tasma sarlavha ostiga (sticky sarlavhada — nom qatoridan keyin, ichki ekranda — birinchi h1 dan keyin)
+  // Ostiga (68-band) yopishgan yurish paneli; panel ostida (sticky sarlavhada — sarlavhadan keyin) kun xulosasi va joriy amal kartasi
   function vmTasmaniQoy() {
     var bolalar = Array.prototype.slice.call(ekran.children), t = vmTasma();
-    var sb = bolalar.filter(function (b) { return b.classList.contains('sticky-bosh'); })[0];
-    if (sb) { var qator = sb.querySelector('.bosh-qator'); sb.insertBefore(t, qator ? qator.nextSibling : sb.firstChild); return; }
-    var h = bolalar.filter(function (b) { return b.tagName === 'H1' || !!b.querySelector('h1'); })[0];
-    if (h) ekran.insertBefore(t, h.nextSibling); else ekran.insertBefore(t, ekran.firstChild);
+    var am = vmYurish ? vmAmallari() : [], k = vmYurish ? Math.min(vmYurish.k, am.length) : 0;
+    var panel = vmYurish ? vmPanel(am) : null, kartalar = [];
+    if (vmYurish && k > 0) {
+      var x = Calc.vaqtKunXulosasi(xom, vmYurish.boshi, am, k, Calc.hozir());
+      if (x) kartalar.push(vmXulosaKartasi(x));
+      kartalar.push(vmAmalKartasi(am[k - 1], vmOzgarish(am, k)));
+    }
+    var sb = bolalar.filter(function (b) { return b.classList.contains('sticky-bosh'); })[0], keyin;
+    if (sb) {
+      var qator = sb.querySelector('.bosh-qator');
+      sb.insertBefore(t, qator ? qator.nextSibling : sb.firstChild);
+      if (panel) sb.insertBefore(panel, t.nextSibling);
+      keyin = sb;
+    } else {
+      var h = bolalar.filter(function (b) { return b.tagName === 'H1' || !!b.querySelector('h1'); })[0];
+      if (h) ekran.insertBefore(t, h.nextSibling); else ekran.insertBefore(t, ekran.firstChild);
+      if (panel) ekran.insertBefore(panel, t.nextSibling);
+      keyin = panel || t;
+    }
+    kartalar.forEach(function (c) { ekran.insertBefore(c, keyin.nextSibling); keyin = c; });
   }
   // Ko'proq: alohida kartada kirish bandi
   function vaqtMashinasiKartasi() {
@@ -6013,9 +6191,8 @@
       malumot.byudjetlar = r[3];
       malumot.hisoblar = r[0].sort(function (a, b) { return a.yaratilgan < b.yaratilgan ? -1 : 1; });
       // Vaqt mashinasi yoqilgan bo'lsa ekranlar chegaragacha bo'lgan qismini o'qiydi (66-band); o'chiq bo'lsa ma'lumot o'zi
-      var korinish = Calc.vaqtMashinasi({ yozuvlar: r[2], qarzlar: r[4] }, vaqtM);
-      malumot.qarzlar = korinish.qarzlar;
-      malumot.yozuvlar = korinish.yozuvlar;
+      xom = { yozuvlar: r[2], qarzlar: r[4] };
+      vmFiltrla();
       malumot.kategoriyalar = r[1].sort(function (a, b) { return a.yaratilgan < b.yaratilgan ? -1 : 1; });
       return Data.olish('sozlamalar', 'asosiy');
     }).then(function (sozlama) {

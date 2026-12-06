@@ -1897,12 +1897,11 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .umumiy-satr .yozuv-izoh { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .umumiy-satr-ong { gap: 0; }
 
-/* Hammasi | Haqiqiy | Taqqoslash (64-band): segmentli tugma, qarzlar bloki, taqqoslash */
+/* Umumiy | Haqiqiy | Taqqoslash (64/65-band): segmentli tugma (Kategoriyalar va Statistika), Statistika bloklari */
 .rejim-tugmalari { display: flex; margin: 4px 0 10px; padding: 3px; gap: 2px; border-radius: 999px; background: var(--karta); border: 1px solid var(--chiziq); }
 .rejim-tugma { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--matn); background: transparent; border: 0; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rejim-tugma[aria-pressed="true"] { background: var(--asosiy); color: var(--asosiy-matn); }
 .rejim-tugma:focus-visible { outline: 3px solid var(--asosiy); outline-offset: 2px; }
-.oqim-karta .rejim-tugmalari { background: var(--oqim-katak); border-color: var(--oqim-chegara); }
 .rj-blok { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--oqim-katak); border: 1px dashed var(--chiziq); }
 .st-rejim .rj-blok { margin-top: 4px; }
 .rj-sarlavha { font-size: 14px; font-weight: 700; color: var(--matn); margin-bottom: 4px; }
@@ -1929,3 +1928,23 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .rj-jadval td { font-weight: 700; color: var(--matn); }
 .rj-jadval td.st-yashil { color: var(--daromad); }
 .rj-jadval td.st-qizil { color: var(--xarajat); }
+
+/* 65-band: Kategoriyalar kartasi — Haqiqiy izohi, Taqqoslash (ikki kichik aylana va ikki ustunli ro'yxat) */
+.kategoriyalar-karta .rejim-tugmalari { margin: 0 0 10px; }
+.kategoriya-chiqarildi { margin: 8px 0 0; font-size: 14px; }
+.kd-juft { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.kd-quti { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.kd-nom { font-size: 14px; font-weight: 700; color: var(--matn); }
+.kd-svg { width: 100%; max-width: 120px; height: auto; }
+.kd-markaz { fill: var(--matn); font-weight: 800; }
+.kt-quti { margin-top: 8px; }
+.kt-jadval { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+.kt-jadval th, .kt-jadval td { padding: 7px 4px; border-bottom: 1px solid var(--chiziq); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kt-jadval thead th { font-size: 13px; font-weight: 600; color: var(--xira); width: 30%; }
+.kt-jadval thead th.kt-bosh-nom { text-align: left; width: 40%; }
+.kt-jadval tbody th.kt-nom { text-align: left; font-weight: 600; color: var(--matn); }
+.kt-nom > .belgi-katak { display: inline-flex; vertical-align: middle; margin-right: 6px; }
+.kt-nom > span:last-child { vertical-align: middle; }
+.kt-jadval td { font-weight: 700; color: var(--matn); }
+.kt-jadval td.kt-yoq { color: var(--xira); font-weight: 600; }
+.kt-izoh { margin: 4px 0 0; font-size: 13px; }

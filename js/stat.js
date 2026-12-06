@@ -455,9 +455,9 @@ var Stat = (function () {
     return k;
   }
 
-  // ---- Hammasi | Haqiqiy | Taqqoslash (TZ-sinxronlash.md 64-band): Asosiy va Statistika uchun umumiy qismlar ----
+  // ---- Umumiy | Haqiqiy | Taqqoslash (TZ-sinxronlash.md 64/65-band): tugma — Asosiy "Kategoriyalar" va Statistika; bloklar — Statistika ----
   // Hisob StatSof da; saqlash ui.js da. o = { pul(n) -> matn yoki '••••', yashirin: bool }
-  var REJIM_NOMI = { hammasi: 'Hammasi', haqiqiy: 'Haqiqiy', taqqoslash: 'Taqqoslash' };
+  var REJIM_NOMI = { hammasi: 'Umumiy', haqiqiy: 'Haqiqiy', taqqoslash: 'Taqqoslash' };
   function rejimTugmalari(rejim, tanla, id) {
     var q = el('div', undefined, 'rejim-tugmalari'); q.setAttribute('role', 'group'); q.setAttribute('aria-label', 'Hisoblash usuli: qarzlar bilan yoki qarzsiz');
     if (id) q.id = id;
@@ -506,17 +506,17 @@ var Stat = (function () {
     q.appendChild(s);
     return q;
   }
-  // Taqqoslash: ikki kichik aylana, jadval (Daromad / Xarajat / Sof natija × Hammasi / Haqiqiy), eng pastda "Farqi — qarzlar"
+  // Taqqoslash: ikki kichik aylana, jadval (Daromad / Xarajat / Sof natija × Umumiy / Haqiqiy), eng pastda "Farqi — qarzlar"
   function taqqoslashBloki(t, o, id) {
     var b = el('div', undefined, 'rj-taqqoslash'); if (id) b.id = id;
     var juft = el('div', undefined, 'rj-aylanalar');
-    juft.appendChild(kichikAylana('Hammasi', t.hammasi, o)); juft.appendChild(kichikAylana('Haqiqiy', t.haqiqiy, o));
+    juft.appendChild(kichikAylana('Umumiy', t.hammasi, o)); juft.appendChild(kichikAylana('Haqiqiy', t.haqiqiy, o));
     b.appendChild(juft);
     var leg = el('div', undefined, 'rj-legenda');
     [['rj-nuqta-d', 'Daromad'], ['rj-nuqta-x', 'Xarajat']].forEach(function (x) { var s = el('span'); s.appendChild(el('i', undefined, 'rj-nuqta ' + x[0])); s.appendChild(document.createTextNode(x[1])); leg.appendChild(s); });
     b.appendChild(leg);
     var jad = el('table', undefined, 'rj-jadval');
-    var bosh = el('tr'); [['', ''], ['Hammasi', ''], ['Haqiqiy', '']].forEach(function (x) { var th = el('th', x[0]); th.scope = 'col'; bosh.appendChild(th); });
+    var bosh = el('tr'); [['', ''], ['Umumiy', ''], ['Haqiqiy', '']].forEach(function (x) { var th = el('th', x[0]); th.scope = 'col'; bosh.appendChild(th); });
     var thead = el('thead'); thead.appendChild(bosh); jad.appendChild(thead);
     var tbody = el('tbody');
     [['daromad', 'Daromad', false, 'st-yashil'], ['xarajat', 'Xarajat', false, 'st-qizil'], ['sof', 'Sof natija', true, '']].forEach(function (x) {
@@ -539,13 +539,13 @@ var Stat = (function () {
     b.appendChild(f);
     return b;
   }
-  // Statistika: tanlangan oy uchun rejim kartasi (Haqiqiy — qarzlar bloki, Taqqoslash — taqqoslash). Hammasi da yo'q.
+  // Statistika: tanlangan oy uchun rejim kartasi (Haqiqiy — qarzlar bloki, Taqqoslash — taqqoslash). Umumiy da yo'q.
   function rejimKartasi(h) {
     var rejim = h.rejim ? h.rejim() : 'hammasi';
     if (rejim === 'hammasi') return null;
     var oy = holat.sana.slice(0, 7), t = StatSof.rejimTaqqoslash(h.oddiyYozuvlar(), h.qarzlar ? h.qarzlar() : [], oy), o = { pul: h.pul, yashirin: yashirinMi(h) };
     var k = karta('st-rejim');
-    k.appendChild(sarlavha(rejim === 'haqiqiy' ? 'Haqiqiy natija' : 'Hammasi va Haqiqiy', el('span', oyNomi(oy, h.bugun()), 'xira')));
+    k.appendChild(sarlavha(rejim === 'haqiqiy' ? 'Haqiqiy natija' : 'Umumiy va Haqiqiy', el('span', oyNomi(oy, h.bugun()), 'xira')));
     if (rejim === 'haqiqiy') k.appendChild(qarzlarBloki(t.qarz, o, 'stat-qarz-chiqarildi'));
     else k.appendChild(taqqoslashBloki(t, o, 'stat-taqqoslash'));
     return k;
@@ -556,5 +556,5 @@ var Stat = (function () {
     return [oyChiplari(h), rj, grafikKartasi(h), rejimKartasi(h), ortachaKartasi(h), qimmatKartasi(h), farqKartasi(h), tejashKartasi(h), enKartasi(h), qarzKartasi(h)].filter(Boolean);
   }
 
-  return { boshlash: boshlash, bloklar: bloklar, holat: function () { return holat; }, rejimTugmalari: rejimTugmalari, qarzlarBloki: qarzlarBloki, taqqoslashBloki: taqqoslashBloki };
+  return { boshlash: boshlash, bloklar: bloklar, holat: function () { return holat; }, rejimTugmalari: rejimTugmalari };
 })();

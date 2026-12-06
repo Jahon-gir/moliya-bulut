@@ -147,15 +147,15 @@
   function hisobotYozuvlari() {
     return malumot.qarzlar.length ? malumot.yozuvlar.concat(Calc.qarzYozuvlari(malumot.qarzlar)) : malumot.yozuvlar;
   }
-  // "Hammasi | Haqiqiy | Taqqoslash" (TZ-sinxronlash.md 64): bitta umumiy tanlov — Asosiy "Naqd pul oqimi" va Statistika. Faqat shu qurilmada
-  // (localStorage); sinxronga, zaxiraga va eksportga kirmaydi. Xotira ishlamasa yoki qiymat yaroqsiz bo'lsa — "Hammasi".
+  // "Umumiy | Haqiqiy | Taqqoslash" (TZ-sinxronlash.md 64/65): bitta umumiy tanlov — Asosiy "Kategoriyalar" kartasi va Statistika. Faqat shu qurilmada
+  // (localStorage); sinxronga, zaxiraga va eksportga kirmaydi. Xotira ishlamasa yoki qiymat yaroqsiz bo'lsa — "Umumiy" (qiymati 'hammasi').
   function oqimRejiminiOl() {
     try { return StatSof.rejimTanlovi(localStorage.getItem(StatSof.REJIM_KALITI)); } catch (e) { return 'hammasi'; }
   }
   function oqimRejiminiSaqla(r) {
     try { localStorage.setItem(StatSof.REJIM_KALITI, r); } catch (e) { /* xotira ishlamasa ham ekran ishlayveradi */ }
   }
-  // Tanlovga qarab hisobot yozuvlari: faqat "Haqiqiy" da qarz amallari qo'shilmaydi (Byudjet, Tarix va hisob qoldig'i bunga tegmaydi)
+  // Statistika uchun hisobot yozuvlari: faqat "Haqiqiy" da qarz amallari qo'shilmaydi (Byudjet, Tarix, hisob qoldig'i va "Naqd pul oqimi" bunga tegmaydi)
   function rejimYozuvlari() { return StatSof.rejimYozuvlari(malumot.yozuvlar, malumot.qarzlar, oqimRejiminiOl()); }
   function kategoriyaOl(id) {
     if (Calc.qarzKategoriyami(id)) return Calc.QARZ_KATEGORIYALAR.filter(function (k) { return k.id === id; })[0];
@@ -2658,7 +2658,7 @@
   function statistikaEkrani() {
     return [orqagaTugmasi(), el('h1', 'Statistika')].concat(Stat.bloklar({
       qarzlar: function () { return malumot.qarzlar; },   // Qarz hisoboti kartasi (mavjud Calc qarz funksiyalari)
-      yozuvlar: rejimYozuvlari,   // "Hammasi"/"Taqqoslash": qarz amallari ham (Olingan qarz — kirim, Berilgan qarz — chiqim); "Haqiqiy": qarzsiz (TZ 64)
+      yozuvlar: rejimYozuvlari,   // "Umumiy"/"Taqqoslash": qarz amallari ham (Olingan qarz — kirim, Berilgan qarz — chiqim); "Haqiqiy": qarzsiz (TZ 64)
       oddiyYozuvlar: function () { return malumot.yozuvlar; },   // taqqoslash kartasi uchun (qarz qatorlarini StatSof o'zi qo'shadi)
       rejim: oqimRejiminiOl,
       rejimniTanla: function (r) { oqimRejiminiSaqla(r); chizish(statistikaEkrani(), true); },
@@ -5453,14 +5453,7 @@
     sel.addEventListener('change', function () { asosiyOy = sel.value; asosiyniQayta(); });
     bosh.appendChild(sel);
     k.appendChild(bosh);
-    var rejim = oqimRejiminiOl();
-    k.appendChild(Stat.rejimTugmalari(rejim, function (r) { oqimRejiminiSaqla(r); asosiyniQayta(); }, 'asosiy-rejim'));
-    var rjO = { pul: pul, yashirin: malumot.balansYashirin };
-    if (rejim === 'taqqoslash') {   // ikki kichik aylana, jadval va "Farqi — qarzlar"
-      k.appendChild(Stat.taqqoslashBloki(StatSof.rejimTaqqoslash(malumot.yozuvlar, malumot.qarzlar, asosiyOy), rjO, 'oqim-taqqoslash'));
-      return k;
-    }
-    var oj = Calc.oyJami(rejimYozuvlari(), asosiyOy);
+    var oj = Calc.oyJami(hisobotYozuvlari(), asosiyOy);
     var b = tugma(undefined, 'oqim-qator', function () { hisobotniOchish(asosiyOy); });
     b.id = 'oqim-qator';
     b.setAttribute('aria-label', 'Hisobotni ochish: ' + OY_NOMLARI_UI[parseInt(asosiyOy.slice(5, 7), 10) - 1] + ' ' + asosiyOy.slice(0, 4));
@@ -5482,10 +5475,6 @@
     sof.appendChild(oqimRaqami(oj.qoldiq, true, 'oqim-raqam oqim-sof-raqam'));
     b.appendChild(sof);
     k.appendChild(b);
-    if (rejim === 'haqiqiy') {   // pastda: chiqarib tashlangan qarz amallari
-      var c = Calc.davrChegarasi('oy', asosiyOy + '-01');
-      k.appendChild(Stat.qarzlarBloki(StatSof.qarzHarakati(malumot.qarzlar, c.dan, c.gacha), rjO, 'oqim-qarz-chiqarildi'));
-    }
     return k;
   }
 
@@ -5556,8 +5545,10 @@
     var birinchi = hisobotYozuvlari().reduce(function (a, y) { return !a || y.sana < a ? y.sana : a; }, '');
     var oylar = Calc.oqimOylari(birinchi, Calc.bugun());
     if (oylar.indexOf(asosiyOy) === -1) asosiyOy = oylar[0];
-    var davr = Calc.hisobotDavri('oy', asosiyOy + '-01'), h = Calc.hisobot(rejimYozuvlari(), davr.dan, davr.gacha, '');   // "Haqiqiy" da qarz kategoriyalari yo'q
-    var xarajat = asosiyTur === 'xarajat', taqsimot = xarajat ? h.xarajatTaqsimoti : h.daromadTaqsimoti;
+    // Umumiy | Haqiqiy | Taqqoslash (TZ 65): hisob StatSof.kategoriyaRejimi da (Umumiy — avvalgi qoida, Haqiqiy — qarz kategoriyalarisiz)
+    var davr = Calc.hisobotDavri('oy', asosiyOy + '-01'), rejim = oqimRejiminiOl(), xarajat = asosiyTur === 'xarajat';
+    var kr = StatSof.kategoriyaRejimi(malumot.yozuvlar, malumot.qarzlar, davr.dan, davr.gacha, asosiyTur);
+    var tanlangan = rejim === 'haqiqiy' ? kr.haqiqiy : kr.umumiy, taqsimot = tanlangan.taqsimot;
 
     // sarlavha: nom, kichik son belgisi (tanlangan oy va turdagi, yozuvi bor kategoriyalar soni), "Hammasi"
     var bosh = el('div', undefined, 'bolim-bosh');
@@ -5597,6 +5588,8 @@
       turlar.appendChild(b);
     });
     k.appendChild(turlar);
+    // Umumiy | Haqiqiy | Taqqoslash: Xarajat / Daromadlar ostida; Statistika bilan bitta umumiy tanlov (qurilmada)
+    k.appendChild(Stat.rejimTugmalari(rejim, function (r) { oqimRejiminiSaqla(r); asosiyniQayta(); }, 'asosiy-rejim'));
 
     // oy strelkalari: "Naqd pul oqimi" oy tanlagichi bilan bitta umumiy oy holati (asosiyOy)
     function kochir(n) { asosiyOy = Calc.oyKochir(oylar, asosiyOy, n).oy; asosiyniQayta(); }
@@ -5604,13 +5597,55 @@
       { belgi: '‹', ikon: 'chevron-left', ariya: 'Oldingi oy', bosilganda: function () { kochir(-1); }, ochiq: oylar.indexOf(asosiyOy) < oylar.length - 1 },
       { belgi: '›', ikon: 'chevron-right', ariya: 'Keyingi oy', bosilganda: function () { kochir(1); }, ochiq: oylar.indexOf(asosiyOy) > 0, yashirin: true }
     ];
+    var royxatSoni = kategoriyaRoyxatOchiq ? 0 : KATEGORIYA_QISQA;
+    if (rejim === 'taqqoslash') {
+      var juft = el('div', undefined, 'kd-juft');
+      juft.id = 'kategoriya-taqqoslash';
+      [['Umumiy', kr.umumiy], ['Haqiqiy', kr.haqiqiy]].forEach(function (x) {
+        juft.appendChild(Diagramma.kichikDona({ nom: x[0], taqsimot: x[1].taqsimot, jami: x[1].jami, kategoriya: kategoriyaOl, yashirin: malumot.balansYashirin }));
+      });
+      k.appendChild(Diagramma.donaQatori(juft, yon));
+      k.appendChild(kategoriyaTaqqoslashRoyxati(kr.qatorlar, royxatSoni));
+      return k;
+    }
     k.appendChild(Diagramma.dona({
-      taqsimot: taqsimot, jami: xarajat ? h.xarajat : h.daromad, kategoriya: kategoriyaOl, turNomi: xarajat ? 'Xarajatlar' : 'Daromadlar', markazNom: davr.nom, yashirin: malumot.balansYashirin,
+      taqsimot: taqsimot, jami: tanlangan.jami, kategoriya: kategoriyaOl, turNomi: xarajat ? 'Xarajatlar' : 'Daromadlar', markazNom: davr.nom, yashirin: malumot.balansYashirin,
       markazMatn: OY_NOMLARI_UI[parseInt(asosiyOy.slice(5, 7), 10) - 1] + ' oyi uchun ' + (xarajat ? 'xarajatlar' : 'daromadlar'),
-      yonTugmalari: yon, royxatSoni: kategoriyaRoyxatOchiq ? 0 : KATEGORIYA_QISQA,
+      yonTugmalari: yon, royxatSoni: royxatSoni,
       bosilganda: function (id) { yozuvlarniOchish({ tur: asosiyTur, kategoriya: id, dan: davr.dan, gacha: davr.gacha, hisob: '' }); }
     }));
+    if (rejim === 'haqiqiy' && kr.chiqarildi.length) {   // ro'yxat ostida: chiqarilgan qarz kategoriyasi summasi bilan
+      var izoh = el('p', kr.chiqarildi.map(function (c) { return kategoriyaOl(c.kategoriya_id).nom + ' ' + pul(c.summa); }).join(', ') + ' hisobga kirmadi', 'xira kategoriya-chiqarildi');
+      izoh.id = 'kategoriya-chiqarildi';
+      k.appendChild(izoh);
+    }
     return k;
+  }
+
+  // Taqqoslash ro'yxati: kategoriya, ikki ustun Umumiy | Haqiqiy (qarz kategoriyasida Haqiqiy — "—"); "Hammasi ▾" bilan bir xil cheklov
+  function kategoriyaTaqqoslashRoyxati(qatorlar, soni) {
+    var jad = el('table', undefined, 'kt-jadval');
+    var tr0 = el('tr');
+    [['Kategoriya', 'kt-bosh-nom'], ['Umumiy', ''], ['Haqiqiy', '']].forEach(function (x) { var th = el('th', x[0], x[1] || undefined); th.scope = 'col'; tr0.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(tr0); jad.appendChild(thead);
+    var tbody = el('tbody');
+    (soni ? qatorlar.slice(0, soni) : qatorlar).forEach(function (q) {
+      var kat = kategoriyaOl(q.kategoriya_id), tr = el('tr');
+      tr.setAttribute('data-kategoriya', q.kategoriya_id);
+      var th = el('th', undefined, 'kt-nom'); th.scope = 'row';
+      th.appendChild(kategBadge(kat, 24));
+      th.appendChild(el('span', kat ? kat.nom : 'Kategoriyasiz'));
+      tr.appendChild(th);
+      tr.appendChild(el('td', malumot.balansYashirin ? '••••' : raqam(q.umumiy)));
+      tr.appendChild(el('td', q.haqiqiy === null ? '—' : (malumot.balansYashirin ? '••••' : raqam(q.haqiqiy)), q.haqiqiy === null ? 'kt-yoq' : undefined));
+      tbody.appendChild(tr);
+    });
+    jad.appendChild(tbody);
+    if (!qatorlar.length) { var bo = el('p', 'Bu oyda yozuv yo\'q.', 'xira'); bo.id = 'kategoriya-taqqoslash-bosh'; return bo; }
+    var quti = el('div', undefined, 'kt-quti');
+    quti.appendChild(jad);
+    quti.appendChild(el('p', 'Summalar so\'mda.', 'xira kt-izoh'));
+    return quti;
   }
 
   function byudjetlarKartasi() {

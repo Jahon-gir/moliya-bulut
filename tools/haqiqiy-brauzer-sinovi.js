@@ -1,4 +1,4 @@
-// "Hammasi | Haqiqiy | Taqqoslash" almashtirgichi (TZ-sinxronlash.md 64-band) uchun brauzer sinovi: HAQIQIY ilova (index.html, haqiqiy IndexedDB),
+// "Umumiy | Haqiqiy | Taqqoslash" almashtirgichi (TZ-sinxronlash.md 64/65-band: Asosiy "Kategoriyalar" kartasi va Statistika) uchun brauzer sinovi: HAQIQIY ilova (index.html, haqiqiy IndexedDB),
 // faqat UYDIRMA yozuvlar va ismlar. Faqat ishlab chiqish vaqtida; ilovaning o'zi uni ishlatmaydi.
 // Ishga tushirish: avval  python3 -m http.server 8000  (repozitoriy papkasida), keyin
 //   node tools/haqiqiy-brauzer-sinovi.js [rasmlar_papkasi]      (Playwright va Chromium kerak; PLAYWRIGHT_MODULE, ILOVA_MANZIL ixtiyoriy)
@@ -40,36 +40,64 @@ async function senariy(brauzer, tema) {
   await p.reload();
   await p.waitForFunction(() => document.querySelector('#ekran h1'));
   const oqim = async () => [raqamlar(await p.textContent('.oqim-daromad .oqim-raqam')), raqamlar(await p.textContent('.oqim-xarajat .oqim-raqam')), (await p.textContent('.oqim-sof-raqam')).trim()];
+  const OQIM_066 = ['8000000', '5865000', '+2 135 000'];   // "Naqd pul oqimi" 0.66 qoidasi: qarz amallari bilan, o'tkazma yo'q — tanlovga bog'liq emas
   const olchov = async (izoh) => {
     teng(await p.evaluate(() => document.documentElement.scrollWidth <= 360 && document.getElementById('ekran').scrollWidth <= 360), true, izoh + ': gorizontal aylanish yo\'q');
     teng(await p.evaluate(() => [...document.querySelectorAll('.rejim-tugma')].every((b) => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)), true, izoh + ': tugmalar ≥ 44 px, matn sig\'adi');
   };
-  // 1) Hammasi (boshlang'ich)
+  const qatorlar = () => p.$$eval('.kategoriyalar-karta .dona-qator', (a) => a.map((x) => x.querySelector('.dona-nom').textContent + '=' + x.getAttribute('data-summa')));
+  const foizJami = () => p.$$eval('.kategoriyalar-karta .dona-qator', (a) => Math.round(a.reduce((s, x) => s + parseFloat(x.getAttribute('data-foiz').replace(',', '.')), 0)));
+  const turTanla = async (t) => { await p.click('.kategoriyalar-karta [data-turi="' + t + '"]'); await p.waitForFunction((t) => document.querySelector('.kategoriyalar-karta [data-turi="' + t + '"]').getAttribute('aria-pressed') === 'true', t); };
+  // 0) Joy: "Naqd pul oqimi" da tugma yo'q; Kategoriyalar kartasida "Xarajat | Daromadlar" ostida
+  teng(await p.locator('.oqim-karta .rejim-tugmalari, .oqim-karta .rj-blok, .oqim-karta .rj-taqqoslash').count(), 0, '"Naqd pul oqimi" da almashtirgich va bloklar yo\'q');
+  teng(await p.evaluate(() => { const t = document.querySelector('.kategoriyalar-karta .tur-tugmalari'), r = document.querySelector('.kategoriyalar-karta #asosiy-rejim'); return !!(t && r && t.nextElementSibling === r && r.getBoundingClientRect().top >= t.getBoundingClientRect().bottom); }), true, 'tugma Xarajat | Daromadlar ostida');
+  teng(await p.$$eval('#asosiy-rejim button', (a) => a.map((b) => b.textContent)), ['Umumiy', 'Haqiqiy', 'Taqqoslash'], 'nomlar');
+  // 1) Umumiy (boshlang'ich)
   teng(await p.evaluate(() => localStorage.getItem('moliya-oqim-rejim')), null, 'boshida tanlov yo\'q');
-  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'boshlang\'ich: Hammasi');
-  teng(await oqim(), ['8000000', '5865000', '+2 135 000'], 'Hammasi: qarz daromad va xarajatga kiradi, o\'tkazma kirmaydi');
-  await olchov('Hammasi');
-  await p.screenshot({ path: path.join(RASMLAR, tema + '-1-hammasi.png'), fullPage: false });
-  // 2) Haqiqiy
+  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'boshlang\'ich: Umumiy');
+  teng(await oqim(), OQIM_066, 'Naqd pul oqimi 0.66 dagidek');
+  const umumiyX = await qatorlar();
+  teng(umumiyX.some((x) => x === 'Berilgan qarz=5000000'), true, 'Umumiy Xarajat: Berilgan qarz bor (avvalgidek)');
+  teng(await p.locator('#kategoriya-chiqarildi').count(), 0, 'Umumiy: izoh yo\'q');
+  await olchov('Umumiy');
+  await p.locator('.kategoriyalar-karta').screenshot({ path: path.join(RASMLAR, tema + '-1-umumiy.png') });
+  // 2) Haqiqiy — Xarajat
   await p.click('#asosiy-rejim [data-rejim-tanlov="haqiqiy"]');
   teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="haqiqiy"]', 'aria-pressed'), 'true', 'Haqiqiy tanlandi');
-  teng(await oqim(), ['3000000', '865000', '+2 135 000'], 'Haqiqiy: qarzsiz, komissiyalar xarajatda');
-  teng(await p.textContent('#oqim-qarz-chiqarildi .rj-sarlavha'), 'Qarzlar (hisobga kirmadi)', 'qarzlar bloki');
-  teng(await p.$$eval('#oqim-qarz-chiqarildi .rj-summa', (a) => a.map((x) => x.textContent)), ['5 000 000', '5 000 000', '0', '0'], 'olingan, qaytarilgan, berilgan, qaytarib olingan');
-  teng(await p.evaluate(() => [...document.querySelectorAll('.kategoriyalar-karta .dona-nom')].some((x) => /qarz/i.test(x.textContent))), false, 'Kategoriyalar doirasida qarz yo\'q');
-  await olchov('Haqiqiy');
-  await p.locator('.oqim-karta').screenshot({ path: path.join(RASMLAR, tema + '-2-haqiqiy.png') });
+  teng(await oqim(), OQIM_066, 'Haqiqiy: Naqd pul oqimi o\'zgarmaydi');
+  const haqX = await qatorlar();
+  teng(haqX.some((x) => /qarz/i.test(x)), false, 'Haqiqiy Xarajat: qarz kategoriyasi yo\'q');
+  teng(haqX.map((x) => +x.split('=')[1]).reduce((a, b) => a + b, 0), 865000, 'qolganlari: 800 000 + komissiyalar 65 000');
+  teng(haqX.length, umumiyX.length - 1, 'faqat qarz qatori chiqdi (komissiya qoldi)');
+  teng(await foizJami(), 100, 'foizlar 100%');
+  teng(await p.evaluate(() => [...document.querySelectorAll('.kategoriyalar-karta .dona-tilim')].some((e) => /qarz/.test(e.getAttribute('data-kategoriya')))), false, 'aylanada ham yo\'q');
+  teng(await p.textContent('#kategoriya-chiqarildi'), 'Berilgan qarz 5 000 000 so\'m hisobga kirmadi', 'izoh');
+  await olchov('Haqiqiy Xarajat');
+  await p.locator('.kategoriyalar-karta').screenshot({ path: path.join(RASMLAR, tema + '-2-haqiqiy-xarajat.png') });
+  // Haqiqiy — Daromadlar
+  await turTanla('daromad');
+  teng((await qatorlar()).some((x) => /qarz/i.test(x)), false, 'Haqiqiy Daromadlar: Olingan qarz yo\'q');
+  teng((await qatorlar()).length, 1, 'faqat oddiy daromad'); teng(await foizJami(), 100, 'daromad foizi 100%');
+  teng(await p.textContent('#kategoriya-chiqarildi'), 'Olingan qarz 5 000 000 so\'m hisobga kirmadi', 'daromad izohi');
+  await olchov('Haqiqiy Daromadlar');
   // Eslab qolinadi
   await p.reload(); await p.waitForFunction(() => document.querySelector('#asosiy-rejim'));
   teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="haqiqiy"]', 'aria-pressed'), 'true', 'qayta ochilganda Haqiqiy eslab qolingan');
-  // 3) Taqqoslash
+  // 3) Taqqoslash (Daromadlar, keyin Xarajat)
   await p.click('#asosiy-rejim [data-rejim-tanlov="taqqoslash"]');
-  teng(await p.locator('#oqim-taqqoslash .rj-aylana svg').count(), 2, 'ikki kichik aylana');
-  teng(await p.$$eval('#oqim-taqqoslash tbody tr', (a) => a.map((r) => [...r.children].map((x) => x.textContent).join(' | '))), ['Daromad | 8 000 000 | 3 000 000', 'Xarajat | 5 865 000 | 865 000', 'Sof natija | +2 135 000 | +2 135 000'], 'jadval');
-  teng(await p.textContent('#oqim-taqqoslash [data-rj-blok="farq"] .rj-sarlavha'), 'Farqi — qarzlar', 'farq bloki');
-  teng(await p.evaluate(() => { const a = document.querySelectorAll('#oqim-taqqoslash .rj-aylana'); return Math.round(a[0].getBoundingClientRect().top) === Math.round(a[1].getBoundingClientRect().top); }), true, 'aylanalar yonma-yon');
+  teng(await p.locator('#kategoriya-taqqoslash .kd-quti svg').count(), 2, 'ikki kichik aylana');
+  teng(await p.$$eval('#kategoriya-taqqoslash .kd-nom', (a) => a.map((x) => x.textContent)), ['Umumiy', 'Haqiqiy'], 'aylana nomlari');
+  teng(await p.evaluate(() => { const a = document.querySelectorAll('#kategoriya-taqqoslash .kd-quti'); return Math.round(a[0].getBoundingClientRect().top) === Math.round(a[1].getBoundingClientRect().top); }), true, 'aylanalar yonma-yon');
+  teng(await p.$$eval('#kategoriya-taqqoslash .kd-markaz', (a) => a.map((x) => x.textContent)), ['8 mln', '3 mln'], 'markazda jami');
+  teng(await p.$$eval('.kt-jadval tbody tr', (a) => a.map((r) => [...r.children].map((x) => x.textContent).join(' | '))).then((r) => r.some((x) => /^Olingan qarz \| 5 000 000 \| —$/.test(x))), true, 'qarz kategoriyasida Haqiqiy "—"');
+  teng(await p.$$eval('.kt-jadval thead th', (a) => a.map((x) => x.textContent)), ['Kategoriya', 'Umumiy', 'Haqiqiy'], 'ustunlar');
+  await turTanla('xarajat');
+  const kt = await p.$$eval('.kt-jadval tbody tr', (a) => a.map((r) => [...r.children].slice(1).map((x) => x.textContent).join('|')));
+  teng(kt[0], '5 000 000|—', 'Xarajat: Berilgan qarz birinchi, Haqiqiy "—"'); teng(kt.slice(1).every((x) => x.split('|')[0] === x.split('|')[1]), true, 'boshqa kategoriyalar ikki ustunda bir xil');
+  teng(await oqim(), OQIM_066, 'Taqqoslash: Naqd pul oqimi o\'zgarmaydi');
+  teng(await p.isVisible('#kategoriyalar-hisobot'), true, 'Hisobotni ochish tugmasi joyida');
   await olchov('Taqqoslash');
-  await p.locator('.oqim-karta').screenshot({ path: path.join(RASMLAR, tema + '-3-taqqoslash.png') });
+  await p.locator('.kategoriyalar-karta').screenshot({ path: path.join(RASMLAR, tema + '-3-taqqoslash.png') });
   // 4) Statistika: bir xil tanlov
   await p.click('[data-bolim="koproq"]'); await p.click('#kp-statistika');
   teng(await p.getAttribute('#stat-rejim [data-rejim-tanlov="taqqoslash"]', 'aria-pressed'), 'true', 'Statistikada ham Taqqoslash');
@@ -81,25 +109,26 @@ async function senariy(brauzer, tema) {
   teng(await p.$$eval('#stat-qarz-chiqarildi .rj-summa', (a) => a.map((x) => x.textContent)), ['5 000 000', '5 000 000', '0', '0'], 'Statistika: qarzlar bloki');
   await olchov('Statistika Haqiqiy');
   await p.screenshot({ path: path.join(RASMLAR, tema + '-5-stat-haqiqiy.png'), fullPage: true });
+  teng(await p.$$eval('#stat-rejim button', (a) => a.map((b) => b.textContent)), ['Umumiy', 'Haqiqiy', 'Taqqoslash'], 'Statistika: nomlar');
   await p.click('#stat-rejim [data-rejim-tanlov="hammasi"]');
-  teng(raqamlar(await p.textContent('#stat-jami-daromad')), '8000000', 'Statistika Hammasi');
-  teng(await p.locator('.st-rejim').count(), 0, 'Hammasi: qo\'shimcha karta yo\'q');
+  teng(raqamlar(await p.textContent('#stat-jami-daromad')), '8000000', 'Statistika Umumiy');
+  teng(await p.locator('.st-rejim').count(), 0, 'Umumiy: qo\'shimcha karta yo\'q');
   await p.click('[data-bolim="bosh"]');
   await p.waitForFunction(() => document.querySelector('#asosiy-rejim'));
-  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'Asosiyda ham Hammasi (bitta umumiy tanlov)');
+  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'Asosiyda ham Umumiy (bitta umumiy tanlov)');
   // 5) Baza va zaxira tanlovni bilmaydi; hisob qoldig'i o'zgarmaydi
   teng(await p.evaluate(async () => { const m = await Data.hammasiniOqish(); return JSON.stringify(m).indexOf('oqim-rejim') < 0 && JSON.stringify(m).indexOf('taqqoslash') < 0; }), true, 'IndexedDB da tanlov yo\'q');
   const qoldiq1 = await p.textContent('#umumiy-balans');
   await p.click('#asosiy-rejim [data-rejim-tanlov="haqiqiy"]');
   teng(await p.textContent('#umumiy-balans'), qoldiq1, 'umumiy balans o\'zgarmaydi');
-  // 6) Xotira ishlamasa (shu kalitni o'qish/yozish xato beradi): Hammasi, tugma bosilsa ham ekran ishlaydi
+  // 6) Xotira ishlamasa (shu kalitni o'qish/yozish xato beradi): Umumiy, tugma bosilsa ham ekran ishlaydi
   await p.addInitScript(() => { const g = Storage.prototype.getItem, s = Storage.prototype.setItem;
     Storage.prototype.getItem = function (k) { if (k === 'moliya-oqim-rejim') throw new Error('yopiq'); return g.call(this, k); };
     Storage.prototype.setItem = function (k, v) { if (k === 'moliya-oqim-rejim') throw new Error('yopiq'); return s.call(this, k, v); }; });
   await p.reload(); await p.waitForFunction(() => document.querySelector('#asosiy-rejim'));
-  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'xotira ishlamasa Hammasi');
+  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'xotira ishlamasa Umumiy');
   await p.click('#asosiy-rejim [data-rejim-tanlov="haqiqiy"]');
-  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'xotira ishlamasa: xato yo\'q, Hammasi qoladi');
+  teng(await p.getAttribute('#asosiy-rejim [data-rejim-tanlov="hammasi"]', 'aria-pressed'), 'true', 'xotira ishlamasa: xato yo\'q, Umumiy qoladi');
   await kontekst.close();
 }
 

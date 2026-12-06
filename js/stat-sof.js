@@ -265,6 +265,45 @@ var StatSof = (function () {
     return { bor: true, men: j.qaytarishKerak, menga: j.olishKerak, sof: j.olishKerak - j.qaytarishKerak, harakat: h, eng: eng };
   }
 
+  // ---- 9) Hammasi | Haqiqiy | Taqqoslash (TZ-sinxronlash.md 64-band) ----
+  // Bitta umumiy tanlov (Asosiy "Naqd pul oqimi" va Statistika). Saqlash ui.js da (qurilmada, REJIM_KALITI); bu yerda faqat matnni tekshirish.
+  // Hammasi — hozirgi qoida (yozuvlar + Calc.qarzYozuvlari). Haqiqiy — Calc.qarzYozuvlari dan keladigan HAMMA qator chiqariladi (qarz olish/berish va
+  // qaytarishlar); komissiyalar oddiy xarajat yozuvi (qarz_bog_id / bog_id) bo'lgani uchun xarajatda QOLADI. O'tkazma hech bir holatda kirmaydi (Calc.hisobot).
+  var REJIMLAR = ['hammasi', 'haqiqiy', 'taqqoslash'];
+  var REJIM_KALITI = 'moliya-oqim-rejim';   // "moliya-" bilan: "PINni unutdim" tozalashi uni ham o'chiradi; sinxron va zaxiraga kirmaydi
+  function rejimTanlovi(matn) { return REJIMLAR.indexOf(matn) >= 0 ? matn : 'hammasi'; }
+  // Hisob-kitob uchun yozuvlar: faqat 'haqiqiy' da qarz qatorlari qo'shilmaydi (taqqoslash ekranidagi boshqa raqamlar "Hammasi" bo'yicha)
+  function rejimYozuvlari(yozuvlar, qarzlar, rejim) {
+    if (rejim === 'haqiqiy' || !qarzlar || !qarzlar.length) return yozuvlar;
+    return yozuvlar.concat(Calc.qarzYozuvlari(qarzlar));
+  }
+  // Davrdagi qarz harakati (dan..gacha, ikkalasi ham kiradi): AYNAN Calc.qarzYozuvlari qatorlaridan, shuning uchun "Hammasi − Haqiqiy" farqiga teng.
+  // olingan — men olgan qarz (kirim), qaytarilgan — olgan qarzimni qaytardim (chiqim), berilgan — men bergan qarz (chiqim), qaytaribOlingan — bergan qarzim qaytdi (kirim)
+  function qarzHarakati(qarzlar, dan, gacha) {
+    var h = { olingan: 0, qaytarilgan: 0, berilgan: 0, qaytaribOlingan: 0 };
+    Calc.qarzYozuvlari(qarzlar || []).forEach(function (y) {
+      if (y.sana < dan || y.sana > gacha) return;
+      var qarz = y.id.charAt(0) === 'q', kirim = y.tur === 'daromad';
+      if (qarz) h[kirim ? 'olingan' : 'berilgan'] += y.summa; else h[kirim ? 'qaytaribOlingan' : 'qaytarilgan'] += y.summa;
+    });
+    h.kirim = h.olingan + h.qaytaribOlingan; h.chiqim = h.berilgan + h.qaytarilgan; h.bor = h.kirim + h.chiqim > 0;
+    return h;
+  }
+  // Oy bo'yicha ikki holat yonma-yon: { hammasi: {daromad, xarajat, sof}, haqiqiy: {...}, farq: {...}, qarz: qarzHarakati }
+  function rejimTaqqoslash(yozuvlar, qarzlar, oy) {
+    var c = Calc.davrChegarasi('oy', oyBoshi(oy));
+    function bir(y) { var j = Calc.oyJami(y, oy); return { daromad: j.daromad, xarajat: j.xarajat, sof: j.qoldiq }; }
+    var a = bir(rejimYozuvlari(yozuvlar, qarzlar, 'hammasi')), b = bir(rejimYozuvlari(yozuvlar, qarzlar, 'haqiqiy'));
+    return { hammasi: a, haqiqiy: b, farq: { daromad: a.daromad - b.daromad, xarajat: a.xarajat - b.xarajat, sof: a.sof - b.sof }, qarz: qarzHarakati(qarzlar, c.dan, c.gacha) };
+  }
+  // Kichik aylana: daromad va xarajat ulushi (foiz, yig'indisi 100); ikkalasi 0 bo'lsa bo'sh
+  function aylanaUlushi(daromad, xarajat) {
+    var j = daromad + xarajat;
+    if (j <= 0) return { bosh: true, daromad: 0, xarajat: 0 };
+    var d = Math.round(daromad * 100 / j);
+    return { bosh: false, daromad: d, xarajat: 100 - d };
+  }
+
   // Qisqa summa tor kataklar uchun: 500 000 -> "500 k", 1 250 000 -> "1,3 M", 2 000 000 000 -> "2 B" (bitta o'nlik xona, nol bo'lsa tushadi)
   function qisqaK(n) {
     var a = Math.abs(Math.round(n)), b = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
@@ -296,6 +335,7 @@ var StatSof = (function () {
     suril: suril, surishMumkinmi: surishMumkinmi, birinchiSana: birinchiSana, grafikMalumoti: grafikMalumoti, doiraMalumoti: doiraMalumoti,
     taqqosla: taqqosla, kunlikOrtacha: kunlikOrtacha, engQimmatKun: engQimmatKun, kategoriyaFarqi: kategoriyaFarqi,
     tejash: tejash, engKattaXarajatlar: engKattaXarajatlar, engKamKunlar: engKamKunlar, qarzHisoboti: qarzHisoboti, qisqaSana: qisqaSana, qisqaK: qisqaK,
-    belgiliRaqam: belgiliRaqam, foizMatni: foizMatni, oyXarajati: oyXarajati, oyDaromadi: oyDaromadi
+    belgiliRaqam: belgiliRaqam, foizMatni: foizMatni, oyXarajati: oyXarajati, oyDaromadi: oyDaromadi,
+    REJIMLAR: REJIMLAR, REJIM_KALITI: REJIM_KALITI, rejimTanlovi: rejimTanlovi, rejimYozuvlari: rejimYozuvlari, qarzHarakati: qarzHarakati, rejimTaqqoslash: rejimTaqqoslash, aylanaUlushi: aylanaUlushi
   };
 })();

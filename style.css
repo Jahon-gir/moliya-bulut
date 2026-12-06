@@ -1896,3 +1896,36 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .umumiy-sana-tugma { margin-top: 4px; }
 .umumiy-satr .yozuv-izoh { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .umumiy-satr-ong { gap: 0; }
+
+/* Hammasi | Haqiqiy | Taqqoslash (64-band): segmentli tugma, qarzlar bloki, taqqoslash */
+.rejim-tugmalari { display: flex; margin: 4px 0 10px; padding: 3px; gap: 2px; border-radius: 999px; background: var(--karta); border: 1px solid var(--chiziq); }
+.rejim-tugma { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--matn); background: transparent; border: 0; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rejim-tugma[aria-pressed="true"] { background: var(--asosiy); color: var(--asosiy-matn); }
+.rejim-tugma:focus-visible { outline: 3px solid var(--asosiy); outline-offset: 2px; }
+.oqim-karta .rejim-tugmalari { background: var(--oqim-katak); border-color: var(--oqim-chegara); }
+.rj-blok { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--oqim-katak); border: 1px dashed var(--chiziq); }
+.st-rejim .rj-blok { margin-top: 4px; }
+.rj-sarlavha { font-size: 14px; font-weight: 700; color: var(--matn); margin-bottom: 4px; }
+.rj-qator { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 14px; }
+.rj-nom { min-width: 0; color: var(--xira); overflow-wrap: anywhere; }
+.rj-summa { flex: none; font-variant-numeric: tabular-nums; color: var(--matn); }
+.rj-izoh { margin: 4px 0 0; font-size: 13px; }
+.rj-aylanalar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rj-aylana { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: 14px; background: var(--oqim-katak); }
+.rj-aylana-nom { font-size: 14px; font-weight: 700; color: var(--matn); }
+.rj-halqa { stroke: var(--chiziq); }
+.rj-d { stroke: #1D9E75; }
+.rj-x { stroke: #D85A30; }
+.rj-markaz { fill: var(--matn); font-size: 14px; font-weight: 800; }
+.rj-legenda { display: flex; justify-content: center; gap: 16px; margin: 6px 0 2px; font-size: 13px; color: var(--xira); }
+.rj-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.rj-nuqta { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.rj-nuqta-d { background: #1D9E75; }
+.rj-nuqta-x { background: #D85A30; }
+.rj-jadval { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+.rj-jadval th, .rj-jadval td { padding: 7px 4px; border-bottom: 1px solid var(--chiziq); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rj-jadval thead th { font-size: 13px; color: var(--xira); font-weight: 600; }
+.rj-jadval tbody th { text-align: left; font-weight: 600; color: var(--matn); width: 34%; }
+.rj-jadval td { font-weight: 700; color: var(--matn); }
+.rj-jadval td.st-yashil { color: var(--daromad); }
+.rj-jadval td.st-qizil { color: var(--xarajat); }

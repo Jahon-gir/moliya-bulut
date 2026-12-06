@@ -2,6 +2,9 @@
 // Faqat ishlab chiqish vaqtida; ilovaning o'zi uni ishlatmaydi.
 // Ishga tushirish: avval  python3 -m http.server 8000  (repozitoriy papkasida), keyin  node tools/qarz-odam-brauzer-sinovi.js [rasmlar_papkasi]
 // (PLAYWRIGHT_MODULE, CHROMIUM_PATH, ILOVA_MANZIL ixtiyoriy). 360 px, yorug' va qorong'i rejim. Xato bo'lsa chiqish kodi 1.
+// Sanalar (TZ-sinxronlash.md 67-band): avval haqiqiy bugun bilan (yorug' va qorong'i), so'ng soxta "bugun" bilan yil oxiri (20-dekabr:
+// muddat keyingi yilga o'tadi) va yil boshi (2-yanvar: o'tgan muddat oldingi yilda) — yorug' rejimda. SINOV_BUGUNLAR="YYYY-MM-DD,..." bilan almashtiriladi
+// ("bugun" — haqiqiy sana). Kutilgan sana matni ilovaning o'z funksiyasi (Calc.sanaTugmaMatni, ui.js kunNomi bilan bir xil format) bilan hisoblanadi.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const MANZIL = process.env.ILOVA_MANZIL || 'http://localhost:8000/index.html';
@@ -11,10 +14,15 @@ let jami = 0, xatolar = 0;
 function teng(h, k, izoh) { jami++; if (JSON.stringify(h) !== JSON.stringify(k)) { xatolar++; console.log('  ✗ ' + izoh + ' — kutilgan: ' + JSON.stringify(k) + ', chiqdi: ' + JSON.stringify(h)); } }
 const bo = (s) => String(s).replace(/\s+/g, ' ').trim();
 
-async function senariy(brauzer, tema) {
-  console.log('== ' + tema + ' rejim, 360 px ==');
+async function senariy(brauzer, tema, soxtaBugun) {
+  console.log('== ' + tema + ' rejim, 360 px, bugun: ' + (soxtaBugun || 'haqiqiy') + ' ==');
   const kontekst = await brauzer.newContext({ viewport: { width: 360, height: 780 }, colorScheme: tema, serviceWorkers: 'block' });
   const p = await kontekst.newPage();
+  // Soxta "bugun": faqat Date (soat 12:00 mahalliy) qotiriladi, taymerlar odatdagidek ishlaydi
+  if (soxtaBugun) await p.clock.setFixedTime(new Date(soxtaBugun + 'T12:00:00'));
+  // Kutilgan sana matni: bugundan n kun keyingi sana, ilova formatida ("5-yanvar", yil boshqa bo'lsa "5-yanvar 2027")
+  const sanaMatni = (n) => p.evaluate((n) => { const d = new Date(); d.setDate(d.getDate() + n); return Calc.sanaTugmaMatni(Calc.bugun(d), Calc.bugun()); }, n);
+  const rx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   p.on('pageerror', (e) => { if (!/IDBObjectStore/.test(e.message)) { xatolar++; console.log('  ✗ PAGEERROR ' + e.message); } });
   await p.addInitScript(() => { window.bo = (s) => String(s).replace(/\s+/g, ' ').trim(); });
   await p.goto(MANZIL);
@@ -64,8 +72,8 @@ async function senariy(brauzer, tema) {
   teng([ali.harf, ali.olcham, ali.radius, ali.ism, ali.belgi, ali.pill, ali.soni, ali.summa, ali.chevron, ali.h >= 44], ['A', [42, 42], '50%', ['Ali', '15px'], '1 ta muddati o\'tgan', 'odam-pill qizil', '· 2 ta qarz', '1 300 000 so\'m', true, true], 'Ali qatori');
   const belgilar = await p.evaluate(() => [...document.querySelectorAll('.odam-qator')].map((b) => bo(b.querySelector('.odam-belgilar').innerText)));
   teng(belgilar[0], '1 ta muddati o\'tgan · 2 ta qarz', 'ustuvorlik: muddati o\'tgan');
-  teng(/^\d+-[a-zʻ'’]+ · (\d kun|bugun) · 1 ta qarz$/.test(belgilar[1]), true, 'shu hafta: "29-oktabr · 3 kun" — ' + belgilar[1]);
-  teng(/^Muddat: \d+-\S+ · 1 ta qarz$/.test(belgilar[2]), true, 'muddatli: oddiy matn — ' + belgilar[2]);
+  teng(new RegExp('^' + rx(await sanaMatni(6)) + ' · (\\d kun|bugun) · 1 ta qarz$').test(belgilar[1]), true, 'shu hafta: "29-oktabr · 6 kun" — ' + belgilar[1]);
+  teng(belgilar[2], 'Muddat: ' + (await sanaMatni(30)) + ' · 1 ta qarz', 'muddatli: oddiy matn');
   teng(belgilar[3], 'Muddatsiz · 1 ta qarz', 'muddatsiz');
   teng(await p.evaluate(() => document.querySelector('.odam-qator[data-shaxs="Vali"] .odam-pill').className), 'odam-pill sariq', 'shu hafta: sariq pill');
   teng(await p.evaluate(() => { const a = document.querySelector('.odam-qator[data-shaxs="Ali"] .odam-avatar'), b = document.querySelector('.odam-qator[data-shaxs="Vali"] .odam-avatar'); return [a.style.background === b.style.background, ['rgb(15, 143, 111)', 'rgb(47, 93, 219)', 'rgb(180, 0, 208)', 'rgb(224, 138, 0)', 'rgb(229, 72, 61)', 'rgb(0, 163, 163)'].indexOf(getComputedStyle(a).backgroundColor) >= 0]; }), [false, true], 'avatar rangi palitradan');
@@ -128,9 +136,9 @@ async function senariy(brauzer, tema) {
   const qatorlar = await p.evaluate(() => [...document.querySelectorAll('.odam-qarz')].map((b) => ({ sana: b.querySelector('.odam-qarz-sana').textContent, belgi: b.querySelector('.odam-pill, .odam-matn').className + '|' + bo(b.querySelector('.odam-pill, .odam-matn').innerText), progress: !!b.querySelector('.qarz-chiziq'), tolangan: b.querySelector('.odam-kichik') && b.querySelector('.odam-kichik').textContent, summa: b.querySelector('.odam-summa').textContent, qolgan: [...b.querySelectorAll('.odam-kichik')].pop().textContent, h: Math.round(b.getBoundingClientRect().height) })));
   teng(qatorlar.length, 2, 'ikkita ochiq qarz');
   teng([qatorlar[0].summa, qatorlar[0].progress, qatorlar[0].qolgan], ['1 000 000 so\'m', false, 'qolgan'], '1-qator: muddati o\'tgan, qaytarilmagan');
-  teng(/^odam-pill qizil\|2 kun o'tgan · \d+-\S+$/.test(qatorlar[0].belgi), true, 'qizil pill "2 kun o\'tgan · …" — ' + qatorlar[0].belgi);
+  teng(qatorlar[0].belgi, 'odam-pill qizil|2 kun o\'tgan · ' + (await sanaMatni(-2)), 'qizil pill "2 kun o\'tgan · …"');
   teng([qatorlar[1].summa, qatorlar[1].progress, qatorlar[1].tolangan], ['300 000 so\'m', true, '300 000 so\'m qaytarilgan'], '2-qator: qisman qaytarilgan');
-  teng(/^odam-pill sariq\|3 kun qoldi · \d+-\S+$/.test(qatorlar[1].belgi), true, 'sariq pill "3 kun qoldi · …" — ' + qatorlar[1].belgi);
+  teng(qatorlar[1].belgi, 'odam-pill sariq|3 kun qoldi · ' + (await sanaMatni(3)), 'sariq pill "3 kun qoldi · …"');
   await olchov('odam ekrani'); await rasm('5-odam-ekrani');
   // yangi qarz: ism tayyor, yo'nalish bir xil; orqaga — odam ekrani
   await p.click('#odam-yangi-qarz'); await p.waitForSelector('#q-shaxs');
@@ -161,7 +169,12 @@ async function senariy(brauzer, tema) {
 
 (async () => {
   const brauzer = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  for (const t of ['light', 'dark']) await senariy(brauzer, t);
+  const bugunlar = (process.env.SINOV_BUGUNLAR || 'bugun,2026-12-20,2027-01-02').split(',').map((x) => x.trim()).filter(Boolean);
+  for (const b of bugunlar) {
+    if (b === 'bugun') { for (const t of ['light', 'dark']) await senariy(brauzer, t, null); }
+    else if (/^\d{4}-\d{2}-\d{2}$/.test(b)) await senariy(brauzer, 'light', b);
+    else { xatolar++; console.log('  ✗ noto\'g\'ri sana: ' + b); }
+  }
   await brauzer.close();
   console.log(jami + ' tekshiruv, ' + xatolar + ' xato. Rasmlar: ' + RASMLAR);
   process.exit(xatolar ? 1 : 0);

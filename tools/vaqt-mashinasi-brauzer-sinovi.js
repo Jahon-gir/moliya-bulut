@@ -126,6 +126,9 @@ async function senariy(brauzer, tema) {
     if (id === 'kp-hisoblar') {
       const t = await p.evaluate(() => document.getElementById('ekran').innerText);
       teng([/1 170 000/.test(t), /300 000/.test(t)], [true, true], 'Hisoblar: qoldiqlar chegara paytidagi (o\'tkazma ikkala hisobda)');
+      // 67-band: sana tugmasida "Bugun" emas, mashina sanasi
+      teng(bo(await p.innerText('#hisob-sana')), s.matn.replace(/, \d\d:\d\d$/, ''), 'Hisoblar: sana tugmasida tanlangan sana');
+      teng(await p.getAttribute('#hisob-sana', 'aria-label'), 'Sana: ' + s.matn.replace(/, \d\d:\d\d$/, '') + '. Boshqa sanani tanlash', 'Hisoblar: sana tugmasi aria-label');
     }
     await olchov(nom);
     if (id === 'kp-hisoblar' || id === 'kp-statistika') await rasm('8-' + nom.toLowerCase());
@@ -179,6 +182,8 @@ async function senariy(brauzer, tema) {
   teng(/vm-keyin/.test(tarix2), true, 'qaytish: barcha yozuvlar yana ko\'rinadi');
   await p.click('[data-bolim="bosh"]');
   teng((await balans()).indexOf(fmt(HOZIR)) >= 0, true, 'qaytish: balans hozirgi');
+  await p.click('[data-bolim="koproq"]'); await p.click('#kp-hisoblar'); await p.waitForSelector('#hisob-sana');
+  teng(bo(await p.innerText('#hisob-sana')), 'Bugun', 'qaytish: Hisoblar sana tugmasi yana "Bugun" (67-band)');
 
   // ---- 7) Sahifa yangilansa rejim o'chadi ----
   await p.click('[data-bolim="koproq"]');

@@ -1423,11 +1423,12 @@
   function hisoblarniOchish() { hisobSana = null; ochish(hisoblarEkrani, false); }
 
   function sanaTugmasi() {
-    var matn = Calc.sanaTugmaMatni(hisobSana, bugunSana());
+    // Vaqt mashinasida (67-band) sana tanlanmagan bo'lsa ham "Bugun" emas, mashina sanasi ("28-noyabr"; yil haqiqiy bugunga nisbatan)
+    var matn = !hisobSana && vaqtM ? Calc.sanaTugmaMatni(vaqtM.sana, Calc.bugun()) : Calc.sanaTugmaMatni(hisobSana, bugunSana());
     var t = tugma(undefined, 'sana-pill', function () { sanaOynasi(); });
     t.id = 'hisob-sana';
     t.setAttribute('aria-haspopup', 'dialog');
-    t.setAttribute('aria-label', hisobSana ? 'Sana: ' + matn + '. Boshqa sanani tanlash' : 'Sana: bugun. Boshqa sanani tanlash');
+    t.setAttribute('aria-label', hisobSana || vaqtM ? 'Sana: ' + matn + '. Boshqa sanani tanlash' : 'Sana: bugun. Boshqa sanani tanlash');
     var ich = el('span', undefined, 'sana-pill-ich' + (hisobSana ? ' tanlangan' : ''));
     ich.appendChild(Ikonlar.chiz('calendar', 16));
     ich.appendChild(el('span', matn, 'sana-pill-matn'));

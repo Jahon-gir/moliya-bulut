@@ -1948,3 +1948,27 @@ html[data-tema="qorongi"] .manfiy-ikon.taqiq { color: #ff8a80; background: rgba(
 .kt-jadval td { font-weight: 700; color: var(--matn); }
 .kt-jadval td.kt-yoq { color: var(--xira); font-weight: 600; }
 .kt-izoh { margin: 4px 0 0; font-size: 13px; }
+
+/* ---- Vaqt mashinasi (TZ-sinxronlash.md 66-band) ---- */
+:root { --vm-kok: #2E4A70; }
+.vm-karta { padding-top: 4px; padding-bottom: 4px; }
+button.yozuv.vm-kirish { justify-content: flex-start; }
+.vm-ikon { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--vm-kok); color: #fff; }
+.vm-kirish-matn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vm-izoh { margin: 0 0 14px; }
+.vm-maydonlar { display: flex; gap: 10px; }
+.vm-maydonlar .maydon { flex: 1 1 0; min-width: 0; margin-bottom: 4px; }
+.vm-maydonlar input { width: 100%; min-height: 48px; }
+.vm-xato { min-height: 20px; }
+.vm-tasma { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; padding: 6px 8px 6px 4px; color: #fff; background: var(--vm-kok); border-radius: 14px; cursor: pointer; }
+.sticky-bosh .vm-tasma { margin-bottom: 0; }
+.vm-tasma-ochish { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.vm-tasma-ochish svg { flex: none; }
+.vm-tasma-matn { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.vm-tasma-kichik { font-size: 12px; opacity: .85; }
+.vm-tasma-qalin { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.vm-qaytish { flex: 0 1 auto; max-width: 48%; min-height: 44px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; color: var(--vm-kok); background: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+.vm-tasma button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.vm-qaytish:focus-visible { outline-color: #9cc3ff; }
+/* Faqat ko'rish: yozish tugmalari xira (bosilsa "Vaqt mashinasida yozib bo'lmaydi") */
+.vaqt-mashinasi .nav-qoshish, .vaqt-mashinasi .tez-karta, .vaqt-mashinasi .gap-tugma, .vaqt-mashinasi .yozish-amal { opacity: .4; }

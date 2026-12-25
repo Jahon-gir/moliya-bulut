@@ -48,9 +48,15 @@ var SinxronSof = (function () {
   // Bir jadval ichida tartib (TZ 40-band): `bog_id` si bor yozuv (komissiya) o'tkazmadan KEYIN yuboriladi. Barqaror: qolgan tartib saqlanadi.
   // royxat elementi qator yoki { qator } bo'lishi mumkin (qatorOl berilsa).
   function otaOldin(royxat, qatorOl) {
-    var ol = qatorOl || function (x) { return x; }, ota = [], bola = [];
-    (royxat || []).forEach(function (x) { (ol(x) && ol(x).bog_id ? bola : ota).push(x); });
-    return ota.concat(bola);
+    // Pul yo'li (69-band) uch darajali: xarajat -> o'tkazma -> komissiya. Daraja shu ro'yxatdagi ota bo'yicha; otasi ro'yxatda yo'q bola ham otalardan keyin.
+    var ol = qatorOl || function (x) { return x; }, idlar = {}, qavatlar = [];
+    (royxat || []).forEach(function (x) { var q = ol(x); if (q && q.id) idlar[q.id] = q; });
+    (royxat || []).forEach(function (x) {
+      var q = ol(x), d = 0;
+      while (q && q.bog_id && d < 5) { d++; q = idlar[q.bog_id]; }
+      (qavatlar[d] = qavatlar[d] || []).push(x);
+    });
+    return qavatlar.reduce(function (r, k) { return r.concat(k); }, []);
   }
 
   function kalitTartib(o) {

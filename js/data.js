@@ -141,9 +141,11 @@
   // yoki { summa, izoh }. Komissiya o'tkazmaning sana, vaqt va "Qayerdan" hisobi bilan yoziladi. Natija: { otkazma, komissiya|null, kategoriya|null (yangi yaratilgan) }.
   // Boshqa turdagi yozuv (xarajat, daromad) uchun ham ishlaydi (kom = null): o'tkazma xarajatga aylantirilsa, komissiyasi o'chadi.
   // qarzlar (ixtiyoriy, 54-band "Bo'lib to'lash"): xuddi shu tranzaksiyada yoziladigan YANGI qarzlar (qarzniYoz; alohida saqlangandek, bog'lanmaydi).
-  function otkazmaniSaqlash(otkazma, kom, qarzlar) {
+  // yol (ixtiyoriy, 69-band "Pul yo'li"): Calc.yolTekshir natijasidagi o'tkazmalar (pul yurgan tartibda). Berilsa, xarajatning yo'l o'tkazmalari va
+  // ularning komissiyalari shunga moslanadi (mavjud qatorlar qayta ishlatiladi, ortiqchasi mantiqiy o'chadi). Berilmasa xarajatniki o'zgarmaydi (natija.yol = null).
+  function otkazmaniSaqlash(otkazma, kom, qarzlar, yol) {
     return new Promise(function (resolve, reject) {
-      var natija = { otkazma: null, komissiya: null, kategoriya: null, qarzlar: [] };
+      var natija = { otkazma: null, komissiya: null, kategoriya: null, qarzlar: [], yol: null };
       var tx = db.transaction(qarzlar && qarzlar.length ? ['yozuvlar', 'kategoriyalar', 'qarzlar', 'sozlamalar'] : ['yozuvlar', 'kategoriyalar', 'sozlamalar'], 'readwrite');
       tx.oncomplete = function () { resolve(natija); ozgarishXabari(); };
       tx.onerror = function () { reject(tx.error); };
@@ -151,28 +153,59 @@
       var yz = tx.objectStore('yozuvlar'), hozir = new Date().toISOString();
       var q = Object.assign({}, otkazma);
       if (!q.id) q.id = yangiId();
+      if (!yol && q.tur !== 'xarajat') yol = [];   // xarajat boshqa turga aylansa, yo'l ham ketadi
       yz.get(q.id).onsuccess = function (e) {
         natija.otkazma = qatorniYoz(tx, 'yozuvlar', q, e.target.result, hozir);
         (qarzlar || []).forEach(function (z) { natija.qarzlar.push(qarzniYoz(tx, Object.assign({}, z, { id: z.id || yangiId() }), null, hozir)); });
         yz.getAll().onsuccess = function (e2) {
-          var bolalar = e2.target.result.filter(function (y) { return y.bog_id === q.id && y.tur === 'xarajat'; });
-          var tirik = bolalar.filter(function (y) { return y.deleted !== true; }), ochirilgan = bolalar.filter(function (y) { return y.deleted === true; });
-          function ortiqchaniOchir(saqlanadigan) {
-            tirik.forEach(function (y) { if (y !== saqlanadigan) qatorniYoz(tx, 'yozuvlar', Object.assign({}, y, { deleted: true }), y, hozir); });
+          var hammasi = e2.target.result, kat = null;
+          function ochir(y) { qatorniYoz(tx, 'yozuvlar', Object.assign({}, y, { deleted: true }), y, hozir); }
+          // ota yozuvining komissiyasini k ga moslaydi (null — o'chiradi). Natija: yozilgan komissiya yoki null
+          function komissiyaniMosla(ota, k, yaratilgan) {
+            var bolalar = hammasi.filter(function (y) { return y.bog_id === ota.id && y.tur === 'xarajat'; });
+            var tirik = bolalar.filter(function (y) { return y.deleted !== true; }), ochirilgan = bolalar.filter(function (y) { return y.deleted === true; });
+            var bola = k ? tirik[0] || ochirilgan[0] : null;   // mavjud komissiya yozuvi qayta ishlatiladi (qator ko'payib ketmasin)
+            tirik.forEach(function (y) { if (y !== bola) ochir(y); });
+            if (!k) return null;
+            return qatorniYoz(tx, 'yozuvlar', {
+              id: bola ? bola.id : yangiId(), yaratilgan: yaratilgan || (bola && bola.yaratilgan ? bola.yaratilgan : hozir),
+              tur: 'xarajat', summa: k.summa, sana: ota.sana, vaqt: ota.vaqt, hisob_id: ota.hisob_id, kategoriya_id: kat.id, izoh: k.izoh || '', bog_id: ota.id
+            }, bola, hozir);
           }
-          if (!kom) { ortiqchaniOchir(null); return; }
-          var bola = tirik[0] || ochirilgan[0];   // mavjud komissiya yozuvi qayta ishlatiladi (qator ko'payib ketmasin)
-          ortiqchaniOchir(bola);
+          function yolniMosla() {
+            var eski = hammasi.filter(function (y) { return y.bog_id === q.id && y.tur === 'otkazma'; });
+            eski = eski.filter(function (y) { return y.deleted !== true; }).concat(eski.filter(function (y) { return y.deleted === true; }));
+            // Mavjud qator avval "Qayerdan" hisobi bo'yicha topiladi (shu o'tkazma o'z id si bilan qolsin), keyin qolganlari qayta ishlatiladi
+            var mos = yol.map(function (o) { for (var j = 0; j < eski.length; j++) if (eski[j].hisob_id === o.hisob_id) return eski.splice(j, 1)[0]; return null; });
+            mos = mos.map(function (x) { return x || eski.shift() || null; });
+            var boshi = new Date(q.yaratilgan || hozir).getTime();
+            natija.yol = [];
+            yol.forEach(function (o, i) {
+              var x = mos[i], yaratilgan = new Date(boshi - (yol.length - i)).toISOString();   // bir daqiqada: o'tkazmalar yo'l tartibida, keyin xarajat
+              var y = qatorniYoz(tx, 'yozuvlar', { id: x ? x.id : yangiId(), yaratilgan: yaratilgan, tur: 'otkazma', summa: o.summa, sana: o.sana, vaqt: o.vaqt,
+                hisob_id: o.hisob_id, qabul_hisob_id: o.qabul_hisob_id, kategoriya_id: null, izoh: x && x.deleted !== true ? x.izoh || '' : '', bog_id: q.id }, x, hozir);
+              natija.yol.push(y);
+              var k = komissiyaniMosla(y, o.kom, yaratilgan);
+              if (k) natija.yol.push(k);
+            });
+            eski.forEach(function (y) {
+              if (y.deleted === true) return;
+              ochir(y);
+              komissiyaniMosla(y, null);
+            });
+          }
+          function moslash() {
+            natija.komissiya = komissiyaniMosla(q, kom);
+            if (yol) yolniMosla();
+          }
+          if (!kom && !(yol || []).some(function (o) { return o.kom; })) { moslash(); return; }
           tx.objectStore('kategoriyalar').getAll().onsuccess = function (e3) {
-            var kat = Calc.komissiyaKategoriyasiniTop(e3.target.result, e2.target.result);
+            kat = Calc.komissiyaKategoriyasiniTop(e3.target.result, hammasi);
             if (!kat) {
               kat = qatorniYoz(tx, 'kategoriyalar', { id: yangiId(), yaratilgan: hozir, nom: Calc.KOMISSIYA.nom, tur: 'xarajat', rang: Calc.KOMISSIYA.rang, belgi: Calc.KOMISSIYA.belgi, arxivlangan: false }, null, hozir);
               natija.kategoriya = kat;
             }
-            natija.komissiya = qatorniYoz(tx, 'yozuvlar', {
-              id: bola ? bola.id : yangiId(), yaratilgan: bola && bola.yaratilgan ? bola.yaratilgan : hozir,
-              tur: 'xarajat', summa: kom.summa, sana: q.sana, vaqt: q.vaqt, hisob_id: q.hisob_id, kategoriya_id: kat.id, izoh: kom.izoh || '', bog_id: q.id
-            }, bola, hozir);
+            moslash();
           };
         };
       };
@@ -193,7 +226,7 @@
         if (!x) return;
         if (x.deleted !== true) olingan.push(x);
         yz.getAll().onsuccess = function (e2) {
-          e2.target.result.filter(function (y) { return y.bog_id === id && y.tur === 'xarajat' && y.deleted !== true; }).forEach(function (y) { olingan.push(y); });
+          Calc.yozuvAvlodlari(e2.target.result.filter(function (y) { return y.deleted !== true; }), id).forEach(function (y) { olingan.push(y); });   // komissiya, yo'l o'tkazmalari va ularning komissiyalari (69-band)
           olingan.forEach(function (y) { qatorniYoz(tx, 'yozuvlar', Object.assign({}, y, { deleted: true }), y, hozir); });
         };
       };

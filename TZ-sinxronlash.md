@@ -2406,3 +2406,40 @@ Yangi funksiya yo'q. **Server va sxema o'zgarmaydi** (`SXEMA_VERSIYASI` 9).
 5. "Keyingi kun" oxirgi kunda oxirgi qadamga o'tadi; "Oldingi kun" birinchi kunda tanlangan paytga (0-qadam) qaytadi.
 6. Play bosilganda birinchi qadam darhol (kutmasdan) yuradi.
 7. Ro'yxat har chizishda qayta hisoblanadi; fon sinxroni yangi amal qo'shsa, hisoblagich shunga moslashadi.
+
+## 69. Pul yo'li: "Pul boshqa kartadan keldi" (0.72.0)
+
+Pul ko'pincha bir necha kartadan o'tib xarajat qilinadi (Humo → Kapitalbank → TBC → do'kon). Ilgari har o'tkazma alohida yozilardi. Endi xarajat bir marta yoziladi, yo'l tanlanadi va o'tkazmalar (komissiyasi bilan) o'zi yoziladi. **Server va sxema o'zgarmaydi** (SQL yo'q, `SXEMA_VERSIYASI` 9): 009 dagi `bog_id` tashqi kaliti yozuv turini cheklamaydi.
+
+### 69.1. Forma (tasdiqlangan maket)
+- **Joyi:** yangi xarajat wizardining "Izoh va saqlash" qadami, xulosa kartasi ostida, "Komissiya" dan oldin; xarajatni tahrirlash formasida hisobdan keyin (mavjud yo'l bilan to'ldirilgan). Switch boshida doim o'chiq.
+- Yoqilsa "Pul qaysi kartadan keldi?" oynasi: faol hisoblar qoldig'i bilan; to'lov hisobi va yo'ldagilar ko'rinmaydi. Hech narsa tanlanmasa switch o'chadi. "+ Karta qo'shish" yangi hisobni pul yurgan tartibda oxiriga (to'lov hisobidan oldin) qo'shadi.
+- Qator: hisob, "→ keyingi hisob", vaqt (boshqa kun bo'lsa sanasi bilan), komissiya. Bosilsa oyna: sana va vaqt (`Glidirak`), komissiya (40-band qismi), "Tayyor", "Yo'ldan olib tashlash". "Tayyor" bosilmasa o'zgarish saqlanmaydi.
+
+### 69.2. Qoidalar
+- O'tkazma summasi = to'lov hisobidan chiqadigan asosiy summa; bo'lib to'lashda (54) ulushlar bilan to'liq summa. Xarajatning o'z komissiyasi qo'shilmaydi. Tahrirda summa o'zgarsa, bo'lib to'langan farq saqlanadi.
+- Komissiya har o'tkazmaning "Qayerdan" hisobidan (40-band qoidasi va eslab qolish kaliti).
+- Vaqt tegilmaguncha xarajat vaqtiga ergashadi. Oldingisidan erta, xarajatdan kech yoki kelajakda bo'lmaydi (teng bo'lishi mumkin). Xatoda qator qizil, hech narsa saqlanmaydi (`Calc.yolTekshir`).
+- **§50:** har hisobga JAMI ta'sir (`Calc.yolAmali`, `amalTasiri` turi `yol`), pul yurgan tartibda. To'lov hisobida pul kam bo'lsa ham bloklanmaydi, birinchi hisobda yetmasa bloklanadi.
+- Oxirgi yo'l: `localStorage` `moliya-pul-yoli-oxirgi` = `{ to'lovHisobId: [hisobId] }`, vaqtsiz, faqat shu qurilmada.
+
+### 69.3. Ma'lumot
+- Yo'l o'tkazmasi: oddiy `otkazma`, `bog_id` = xarajat id si. Uning komissiyasi: `bog_id` = o'tkazma id si. Hisobot, byudjet, statistika o'zgarmagan (faqat xarajat va komissiya kiradi).
+- `Data.otkazmaniSaqlash(yozuv, kom, qarzlar, yol)`: hammasi bitta tranzaksiyada. `yol` berilmasa mavjud yo'lga tegilmaydi; berilsa mavjud qatorlar qayta ishlatiladi, ortiqchasi mantiqiy o'chadi. Xarajat boshqa turga o'tsa yo'l ketadi. `yaratilgan` xarajatnikidan bir necha ms oldin: bir daqiqada ham tartib saqlanadi.
+- O'chirish va "Bekor qilish" hamma avlodni qamraydi (`Calc.yozuvAvlodlari`). "O'chirilganlar"da bitta qator; qaytarishda xarajat bilan BIRGA o'chirilgan (`updated_at` farqi 1 daqiqagacha) o'tkazmalar qaytadi. Yo'lidagi hisob o'chirilgan bo'lsa faqat xarajat qaytadi. Tirik xarajat yo'lidan olib tashlangan o'tkazma bu ro'yxatda ko'rinmaydi.
+- **Sinxron:** `SinxronSof.otaOldin` endi chuqurlik bo'yicha tartiblaydi (xarajat → o'tkazma → komissiya); `yuklash.js` ham shuni ishlatadi.
+
+### 69.4. Ko'rinishlar
+- **Tarix:** xarajat ostida yig'ilgan "A → B → C" qatori; bosilsa o'tkazmalar (vaqt, summa) va komissiyalar; ichki qator xarajat tahririni ochadi. Boshqa kundagi o'tkazma o'z kunida ham alohida qator (kun jami to'g'ri bo'lsin). Xarajat filtrdan o'tmasa, mos o'tkazma alohida qator.
+- **Vaqt mashinasi (68):** har yo'l o'tkazmasi o'z vaqtida alohida qadam (komissiyasi bilan).
+- "Oxirgi ishlatilgan hisob" `bog_id` li yozuvlarni hisobga olmaydi.
+
+### 69.5. Sinov
+- `tests.html?faqat=pul yo'li` (8 ta): zanjir, vaqt tartibi, §50, eslab qolish, Tarix/Vaqt mashinasi/eksport, baza (saqlash, tahrir, o'chirish, qaytarish, atomarlik), sinxron (soxta server, ikki qurilma).
+- `tools/pul-yoli-brauzer-sinovi.js`: haqiqiy ilova, 360 px, yorug' va qorong'i.
+- **Tekshirilmagan:** haqiqiy telefon, haqiqiy Supabase serveri, haqiqiy Excel.
+
+### 69.6. Qabul qilingan taxminlar va cheklovlar
+- Qarz va daromad uchun yo'l, Gap kartasida yo'l va nomlangan yo'llar ro'yxati yo'q.
+- Kun sarlavhasidagi va "N ta yozuv topildi" soni o'tkazma va komissiyalarni ham sanaydi (komissiyadagi mavjud qoida kabi).
+- Yo'ldan o'tkazma olib tashlanib, xarajat bir daqiqa ichida o'chirilsa, qaytarishda o'sha o'tkazma ham qaytishi mumkin.

@@ -238,8 +238,17 @@
   }
   // Saqlashdan OLDIN, hamma yo'lda bitta: net chiqim hisobdagi pulga yetmasa sozlamaga qarab so'raydi yoki to'xtatadi. Hech narsa yozmaydi.
   // amal, eski: Calc.manfiyTekshir (amal ta'siri, tahrirdagi eski versiya). Natija (Promise): 'saqla' | 'hisob' (hisobni o'zgartirish) | 'bekor' (saqlanmaydi)
-  function manfiyTekshiruvi(amal, eski) {
-    var h = hisobOl(amal.hisob_id);
+  // yol (ixtiyoriy): pul yo'li o'tkazmalari (69-band)
+  function manfiyTekshiruvi(amal, eski, yol) {
+    if (yol && yol.length) {   // har hisob bo'yicha JAMI ta'sir, pul yurgan tartibda birin-ketin
+      amal = Calc.yolAmali(amal, yol);
+      return amal.amallar.map(function (a) { return a.hisob_id; }).reduce(function (p, id) {
+        return p.then(function (q) { return q === 'saqla' ? hisobManfiyTekshiruvi(hisobOl(id), amal, eski) : q; });
+      }, Promise.resolve('saqla'));
+    }
+    return hisobManfiyTekshiruvi(hisobOl(amal.hisob_id), amal, eski);
+  }
+  function hisobManfiyTekshiruvi(h, amal, eski) {
     if (!h) return Promise.resolve('saqla');
     var t = Calc.manfiyTekshir({ hisob: h, rejim: manfiyRejimiOl(h.id), yozuvlar: malumot.yozuvlar, qarzlar: malumot.qarzlar, amal: amal, eski: eski || null });
     if (t.holat === 'ok') return Promise.resolve('saqla');
@@ -402,8 +411,12 @@
   // Saqlangan o'tkazma/komissiya natijasini xotiradagi ro'yxatlarga qo'llaydi (bazaga yozilgan bilan bir xil)
   function otkazmaNatijasi(n) {
     var id = n.otkazma.id;
-    malumot.yozuvlar = malumot.yozuvlar.filter(function (x) { return x.id !== id && !(x.bog_id === id && x.tur === 'xarajat'); });
+    var ketadi = {};
+    ketadi[id] = true;
+    (n.yol ? Calc.yozuvAvlodlari(malumot.yozuvlar, id) : Calc.otkazmaKomissiyalari(malumot.yozuvlar, id)).forEach(function (x) { ketadi[x.id] = true; });   // yol null — yo'l o'tkazmalariga tegilmagan
+    malumot.yozuvlar = malumot.yozuvlar.filter(function (x) { return !ketadi[x.id]; });
     malumot.yozuvlar.push(n.otkazma);
+    (n.yol || []).forEach(function (y) { malumot.yozuvlar.push(y); });
     if (n.komissiya) malumot.yozuvlar.push(n.komissiya);
     if (n.kategoriya) malumot.kategoriyalar.push(n.kategoriya);
   }
@@ -499,18 +512,53 @@
     q.appendChild(el('div', '−' + Calc.sumFormat(y.summa), 'yozuv-summa minus'));
     return q;
   }
+  // Tarixda xarajat ostidagi "Pul yo'li" qatori (69-band): yig'ilgan holda "Humo → Kapitalbank → TBC"; bosilsa har o'tkazma va komissiyasi ochiladi.
+  // Yo'l to'liq ko'rsatiladi (boshqa kundagi o'tkazma sanasi bilan). Ichidagi qator bosilsa xarajat tahrirlanadi.
+  function yolQatori(xarajat) {
+    var otk = Calc.yolOtkazmalari(malumot.yozuvlar, xarajat);
+    if (!otk.length) return null;
+    var quti = el('div', undefined, 'yol-tarix'), nomlar = otk.map(function (o) { return hisobNomi(o.hisob_id); }).concat([hisobNomi(xarajat.hisob_id)]).join(' → ');
+    var bosh = tugma(undefined, 'yozuv yozuv-kv kom-ichki yol-tarix-bosh', function () {
+      ich.hidden = !ich.hidden;
+      bosh.setAttribute('aria-expanded', String(!ich.hidden));
+    });
+    bosh.setAttribute('aria-expanded', 'false');
+    bosh.setAttribute('aria-label', 'Pul yo\'li: ' + nomlar);
+    bosh.appendChild(belgiKatak(Ikonlar.OTKAZMA.belgi, Ikonlar.OTKAZMA.rang, 28));
+    bosh.appendChild(el('span', nomlar, 'yozuv-nom yol-tarix-nom'));
+    bosh.appendChild(Ikonlar.chiz('chevron-down', 18));
+    quti.appendChild(bosh);
+    var ich = el('div', undefined, 'yol-tarix-ich');
+    ich.hidden = true;
+    function satr(vaqt, matn, summa, klass) {
+      var s = tugma(undefined, 'yol-tarix-satr', function () { ochish(function () { return tahrirShakli(xarajat); }, true); });
+      s.appendChild(el('span', vaqt, 'yol-tarix-vaqt xira'));
+      s.appendChild(el('span', matn, 'yol-tarix-matn'));
+      s.appendChild(el('span', summa, 'yol-tarix-summa' + (klass ? ' ' + klass : '')));
+      ich.appendChild(s);
+    }
+    otk.forEach(function (o) {
+      satr((o.sana !== xarajat.sana ? kunNomi(o.sana) + ' ' : '') + Calc.yozuvVaqti(o), hisobNomi(o.hisob_id) + ' → ' + hisobNomi(o.qabul_hisob_id), raqam(o.summa));
+      Calc.otkazmaKomissiyalari(malumot.yozuvlar, o.id).forEach(function (k) { satr('', Calc.komissiyaYorligi(k), '−' + raqam(k.summa), 'minus'); });
+    });
+    quti.appendChild(ich);
+    return quti;
+  }
   // Bir kun yozuvlari qatorlarini kartaga qo'shadi: komissiya o'tkazma ostida ichki qator; o'tkazmasi shu kunda topilmagan komissiya oddiy xarajat qatori.
   // elementlar: yozuvlar yoki { turi: 'yozuv', yozuv } elementlari (Tarix: qarz qatorlari ham bor, ularni qatorOl(el) o'zi chizadi)
   function kunQatorlari(kun, elementlar, yozuvOl, qatorChiz, qarzOl) {
     var qarzIdlar = qarzOl ? elementlar.map(qarzOl).filter(Boolean) : [];
     var ro = Calc.komissiyaniOtkazmagaBogla(elementlar.map(yozuvOl).filter(Boolean), qarzIdlar), ichkiIdlar = {};
     Object.keys(ro.ichki).forEach(function (k) { ro.ichki[k].forEach(function (y) { ichkiIdlar[y.id] = true; }); });
+    Object.keys(ro.yol).forEach(function (k) { ro.yol[k].forEach(function (y) { ichkiIdlar[y.id] = true; }); });   // shu kundagi yo'l o'tkazmalari xarajat ostida
     elementlar.forEach(function (e) {
       var y = yozuvOl(e);
       if (y && ichkiIdlar[y.id]) return;
       kun.appendChild(qatorChiz(e));
       var ichki = y ? ro.ichki[y.id] : (qarzOl && qarzOl(e) ? ro.ichki['q:' + qarzOl(e)] : null);
       if (ichki) ichki.forEach(function (k) { kun.appendChild(komissiyaQatori(k)); });
+      var yq = y && y.tur === 'xarajat' ? yolQatori(y) : null;
+      if (yq) kun.appendChild(yq);
     });
   }
 
@@ -570,12 +618,150 @@
     return k;
   }
 
+  // ---- Pul yo'li (TZ-sinxronlash.md 69-band): "Pul boshqa kartadan keldi" ----
+  // Oxirgi yo'l to'lov hisobi bo'yicha FAQAT shu qurilmada: { to'lovHisobId: [hisobId, ...] } (vaqtsiz; serverga va zaxiraga tushmaydi)
+  var YOL_KALITI = 'moliya-pul-yoli-oxirgi';
+  function yolEslabOl() { try { return JSON.parse(localStorage.getItem(YOL_KALITI) || 'null') || {}; } catch (e) { return {}; } }
+  function yolEslabYoz(tolovHisobId, idlar) { try { var o = yolEslabOl(); o[tolovHisobId] = idlar; localStorage.setItem(YOL_KALITI, JSON.stringify(o)); } catch (e) { /* eslab qolish ixtiyoriy */ } }
+  // Saqlangandan keyin: yo'l va har "Qayerdan" hisobning komissiya tanlovi (o'tkazmaniki bilan umumiy) eslab qolinadi
+  function yolEslash(b, tolovHisobId, summa) {
+    if (!b.qatorlar.length) return;
+    yolEslabYoz(tolovHisobId, b.qatorlar.map(function (q) { return q.hisob; }));
+    b.qatorlar.forEach(function (q) { var e = Calc.komissiyaEslabQolish(Calc.komissiyaTekshir(q.kom, summa), q.kom); if (e !== null) komEslabYoz(q.hisob, e, 'otkazma'); });
+  }
+  function yolYangi() { return { yoq: false, qatorlar: [], xato: null }; }
+  // To'lov hisobi o'zgarganda u yo'lda qolib ketmasin
+  function yolTozala(b, tolovHisobId) { b.qatorlar = b.qatorlar.filter(function (q) { return q.hisob !== tolovHisobId; }); if (!b.qatorlar.length) b.yoq = false; }
+  // Tekshiruv: { otkazmalar } yoki { xato, i }; o'chiq bo'lsa bo'sh ro'yxat. y: { hisob, sana, vaqt, summa }
+  function yolNatija(b, y) {
+    if (!b || !b.yoq) return { otkazmalar: [] };
+    yolTozala(b, y.hisob);
+    return Calc.yolTekshir({ qatorlar: b.qatorlar, hisob: y.hisob, sana: y.sana, vaqt: y.vaqt, summa: y.summa, hozir: Calc.hozir() });
+  }
+  // b — holat { yoq, qatorlar: [{ hisob, vaqt: null | { sana, vaqt }, kom }], xato: null | { i, matn } } (joyida o'zgaradi); ol() — { hisob, sana, vaqt, summa } (hozirgi forma)
+  function yolQismi(b, ol) {
+    var quti = el('div', undefined, 'maydon yol-qism');
+    quti.setAttribute('role', 'group');
+    quti.setAttribute('aria-label', 'Pul yo\'li');
+    function render() {
+      quti.textContent = '';
+      var tog = tugma(undefined, 'bolish-toggle', function () {
+        b.xato = null;
+        if (b.yoq) { b.yoq = false; b.qatorlar = []; render(); fokus('yol-toggle'); return; }
+        var f = ol(), idlar = Calc.yolEslabdan(yolEslabOl(), f.hisob, faolHisoblar().map(function (h) { return h.id; }));
+        b.yoq = true;
+        b.qatorlar = idlar.map(yangiQator);
+        render();
+        if (!b.qatorlar.length) hisobOynasi(); else fokus('yol-toggle');
+      });
+      tog.id = 'yol-toggle';
+      tog.setAttribute('role', 'switch'); tog.setAttribute('aria-checked', String(b.yoq));
+      var tm = el('span', undefined, 'bolish-toggle-matn');
+      tm.appendChild(el('strong', 'Pul boshqa kartadan keldi'));
+      tm.appendChild(el('span', 'O\'tkazmalar o\'zi yoziladi', 'xira'));
+      tog.appendChild(tm);
+      tog.appendChild(el('span', undefined, 'bolish-switch'));
+      quti.appendChild(tog);
+      if (!b.yoq || !b.qatorlar.length) return;
+      var f = ol(), k = el('div', undefined, 'yol-karta');
+      b.qatorlar.forEach(function (q, i) {
+        var h = hisobOl(q.hisob), keyingi = hisobNomi(i + 1 < b.qatorlar.length ? b.qatorlar[i + 1].hisob : f.hisob);
+        var v = q.vaqt || f, t = Calc.komissiyaTekshir(q.kom, f.summa);
+        var kom = t.yoq ? 'Komissiyasiz' : t.xato ? 'Komissiya?' : 'Komissiya ' + (t.foiz ? t.foiz + '%' : raqam(t.summa));
+        var vaqt = (v.sana !== f.sana ? kunNomi(v.sana) + ', ' : '') + v.vaqt;
+        var r = tugma(undefined, 'yol-qator' + (b.xato && b.xato.i === i ? ' xatoli' : ''), function () { qatorOynasi(i); });
+        r.id = 'yol-qator-' + i;
+        r.setAttribute('aria-label', (h ? h.nom : '') + ' → ' + keyingi + ', ' + vaqt + ', ' + kom + '. O\'zgartirish');
+        r.appendChild(hisobBadge(h, 34));
+        var chap = el('span', undefined, 'yol-chap');
+        chap.appendChild(el('strong', h ? h.nom : '—'));
+        chap.appendChild(el('span', '→ ' + keyingi, 'xira'));
+        r.appendChild(chap);
+        var ong = el('span', undefined, 'yol-ong');
+        ong.appendChild(el('strong', vaqt));
+        ong.appendChild(el('span', kom, 'xira'));
+        r.appendChild(ong);
+        k.appendChild(r);
+      });
+      if (bosh().length) {
+        var qosh = tugma('+ Karta qo\'shish', 'yol-qosh', hisobOynasi);
+        qosh.id = 'yol-qosh';
+        k.appendChild(qosh);
+      }
+      quti.appendChild(k);
+      var x = el('div', b.xato ? b.xato.matn : '', 'xato-matn yol-xato');
+      x.setAttribute('role', 'alert');
+      quti.appendChild(x);
+    }
+    function fokus(id) { var e = document.getElementById(id); if (e) e.focus(); }
+    function yangiQator(id) { return { hisob: id, vaqt: null, kom: Calc.komissiyaHolatiEslabqolingandan(komEslabOl('otkazma'), id) }; }
+    // Hali yo'lda bo'lmagan faol hisoblar (to'lov hisobidan tashqari)
+    function bosh() {
+      var t = ol().hisob;
+      return faolHisoblar().filter(function (h) { return h.id !== t && !b.qatorlar.some(function (q) { return q.hisob === h.id; }); });
+    }
+    function hisobOynasi() {
+      pastkiOyna(b.qatorlar.length ? 'Keyin qaysi kartaga o\'tdi?' : 'Pul qaysi kartadan keldi?', function (oyna, yop) {
+        var r = bosh();
+        r.forEach(function (h) {
+          var t = tugma(undefined, 'hisob-qator yol-hisob', function () { b.qatorlar.push(yangiQator(h.id)); b.xato = null; yop(false); });
+          t.setAttribute('data-hisob', h.id);
+          t.appendChild(hisobBadge(h, 34));
+          var chap = el('span', undefined, 'yozuv-chap');
+          chap.appendChild(el('span', h.nom, 'yozuv-nom'));
+          chap.appendChild(el('span', hisobTuriNomi(h.tur) + (Calc.hisobMaskasi(h) ? ' · ' + Calc.hisobMaskasi(h) : ''), 'yozuv-izoh hisob-turi'));
+          t.appendChild(chap);
+          t.appendChild(el('span', Calc.sumFormat(Calc.hisobQoldigi(h, malumot.yozuvlar, malumot.qarzlar)), 'yozuv-summa'));
+          oyna.appendChild(t);
+        });
+        if (!r.length) oyna.appendChild(el('p', 'Boshqa hisob yo\'q. "Ko\'proq" → Hisoblar bo\'limida hisob qo\'shing.', 'xira'));
+      }, 'tanlov-oynasi yol-oynasi', function () { if (!b.qatorlar.length) b.yoq = false; render(); fokus(b.yoq ? 'yol-qator-' + (b.qatorlar.length - 1) : 'yol-toggle'); });
+    }
+    // Bitta o'tkazma: sana va vaqt, komissiya, olib tashlash. "Tayyor" bosilmasa hech narsa o'zgarmaydi
+    function qatorOynasi(i) {
+      var q = b.qatorlar[i], f = ol(), vaqt = q.vaqt, kom = Object.assign({}, q.kom);
+      pastkiOyna(hisobNomi(q.hisob) + ' → ' + hisobNomi(i + 1 < b.qatorlar.length ? b.qatorlar[i + 1].hisob : f.hisob), function (oyna, yop) {
+        var vm = el('div', undefined, 'maydon');
+        vm.appendChild(el('span', 'Sana va vaqt', 'belgi'));
+        var vt = tugma(undefined, 'vaqt-tugma', function () {
+          var v = vaqt || f;
+          Glidirak.ochish({ sana: v.sana, vaqt: v.vaqt, tasdiq: function (s, x) { vaqt = s === f.sana && x === f.vaqt ? null : { sana: s, vaqt: x }; vaqtniKorsat(); } });
+        });
+        vt.id = 'yol-vaqt';
+        function vaqtniKorsat() { var v = vaqt || f; vt.textContent = Calc.sanaKorsat(v.sana) + ' · ' + v.vaqt + (vaqt ? '' : ' (xarajat vaqti)'); }
+        vaqtniKorsat();
+        vm.appendChild(vt);
+        oyna.appendChild(vm);
+        var kq = komissiyaQismi(kom, function () { return String(f.summa || ''); });
+        ['kom-foiz', 'kom-summa'].forEach(function (id) {   // sahifadagi xarajat komissiyasi maydonlari bilan id lar to'qnashmasin
+          var m = kq.quti.querySelector('#' + id);
+          m.id = 'yol-' + id;
+          kq.quti.querySelector('label[for="' + id + '"]').setAttribute('for', 'yol-' + id);
+        });
+        oyna.appendChild(kq.quti);
+        var tayyor = tugma('Tayyor', 'asosiy-tugma', function () {
+          if (f.summa && kq.tekshir().xato) return;
+          q.vaqt = vaqt; q.kom = kom; b.xato = null;
+          yop(false);
+        });
+        tayyor.id = 'yol-tayyor';
+        oyna.appendChild(tayyor);
+        var olib = tugma('Yo\'ldan olib tashlash', 'xavfli-tugma', function () { b.qatorlar.splice(i, 1); b.xato = null; if (!b.qatorlar.length) b.yoq = false; yop(false); });
+        olib.id = 'yol-olib';
+        oyna.appendChild(olib);
+      }, 'tanlov-oynasi yol-oynasi', function () { render(); fokus(b.qatorlar[i] ? 'yol-qator-' + i : 'yol-toggle'); });
+    }
+    render();
+    return { quti: quti, yangila: render };
+  }
+
   // ---- Yozuvni tahrirlash: hamma maydon bitta ekranda (wizard emas). Sana va vaqt g'ildirak bilan tanlanadi ----
   function tahrirShakli(tahrir) {
     // Komissiya qatorini ochish = uning o'tkazmasini ochish (o'tkazma topilmasa, komissiya oddiy xarajat sifatida tahrirlanadi)
-    if (tahrir.bog_id && tahrir.tur === 'xarajat') {
+    for (var chuq = 0; chuq < 2 && tahrir.bog_id; chuq++) {   // yo'l o'tkazmasi komissiyasi -> o'tkazma -> xarajat (69-band)
       var ota = malumot.yozuvlar.filter(function (x) { return x.id === tahrir.bog_id && (x.tur === 'otkazma' || x.tur === 'xarajat'); })[0];   // o'tkazma (40) yoki xarajat (53)
-      if (ota) tahrir = ota;
+      if (!ota) break;
+      tahrir = ota;
     }
     if (tahrir.qarz_bog_id && tahrir.tur === 'xarajat') {   // qarz komissiyasini ochish = qarzning tahrir shaklini ochish (qarz topilmasa — oddiy xarajat)
       var bogliQarz = qarzniOl(tahrir.qarz_bog_id);
@@ -654,6 +840,23 @@
     qabulMaydon.appendChild(qabulXato);
     forma.appendChild(qabulMaydon);
 
+    // Pul yo'li (69-band): mavjud o'tkazmalar bilan to'ldirilgan. Bo'lib to'langan bo'lsa o'tkazma summasi xarajatdan katta: farq (qo'shimcha) saqlanadi
+    var eskiYol = Calc.yolOtkazmalari(malumot.yozuvlar, tahrir), yolQoshimcha = eskiYol.length ? eskiYol[eskiYol.length - 1].summa - tahrir.summa : 0;
+    var yolHolat = yolYangi();
+    yolHolat.yoq = eskiYol.length > 0;
+    yolHolat.qatorlar = eskiYol.map(function (o) {
+      var v = { sana: o.sana, vaqt: Calc.yozuvVaqti(o) };
+      return { hisob: o.hisob_id, vaqt: v.sana === tahrir.sana && v.vaqt === Calc.yozuvVaqti(tahrir) ? null : v, kom: Calc.komissiyaHolatiYozuvdan(Calc.otkazmaKomissiyalari(malumot.yozuvlar, o.id)[0], o.summa) };
+    });
+    function yolSummasi(s) { return s + Math.max(0, yolQoshimcha); }
+    function yolForma() { return { hisob: hisob.value, sana: tanlangan.sana, vaqt: tanlangan.vaqt, summa: yolSummasi(Calc.summaTekshir(summa.input.value).summa || 0) }; }
+    var tanlangan = { sana: tahrir.sana, vaqt: Calc.yozuvVaqti(tahrir) };
+    hisob.value = tahrir.hisob_id;
+    var yol = yolQismi(yolHolat, yolForma);
+    forma.appendChild(yol.quti);
+    summa.input.addEventListener('input', function () { yol.yangila(); });
+    hisob.addEventListener('change', function () { yolHolat.xato = null; yolTozala(yolHolat, hisob.value); yol.yangila(); });
+
     // Komissiya ("Qayerdan → Qayerga" ostida, faqat o'tkazmada); mavjud komissiya yozuvi bo'lsa qism to'ldirilgan holda ochiladi
     var kom = komissiyaQismi(komHolat, function () { return summa.input.value; }, function () { return holat.tur; });
     forma.appendChild(kom.quti);
@@ -668,13 +871,12 @@
     }
 
     // Sana va vaqt: bosilsa g'ildirakli tanlagich ochiladi. Hozirdan keyingi qiymatlar tanlanmaydi.
-    var tanlangan = { sana: tahrir.sana, vaqt: Calc.yozuvVaqti(tahrir) };
     var vaqtMaydon = el('div', undefined, 'maydon');
     vaqtMaydon.appendChild(el('span', 'Sana va vaqt', 'belgi'));
     var vaqtTugma = tugma(undefined, 'vaqt-tugma', function () {
       Glidirak.ochish({
         sana: tanlangan.sana, vaqt: tanlangan.vaqt,
-        tasdiq: function (sana, vaqt) { tanlangan = { sana: sana, vaqt: vaqt }; vaqtniKorsat(); }
+        tasdiq: function (sana, vaqt) { tanlangan = { sana: sana, vaqt: vaqt }; vaqtniKorsat(); yolHolat.xato = null; yol.yangila(); }
       });
     });
     vaqtTugma.id = 'f-vaqt-tugma';
@@ -717,6 +919,7 @@
       katMaydon.hidden = otkazma;
       qabulMaydon.hidden = !otkazma;
       kom.quti.hidden = !komTuri(holat.tur);
+      yol.quti.hidden = !(holat.tur === 'xarajat' && komTuri('xarajat'));
       hisobBelgi.textContent = otkazma ? 'Qayerdan' : 'Hisob';
       hisobXato.textContent = '';
       qabulXato.textContent = '';
@@ -759,6 +962,13 @@
       var komBor = komTuri(holat.tur);
       var kt = komBor ? kom.tekshir() : { yoq: true };
       if (kt.xato) xatolik = true;
+      var yn = { otkazmalar: [] };
+      if (!yol.quti.hidden && !t.xato && hisob.value) {
+        yn = yolNatija(yolHolat, yolForma());
+        yolHolat.xato = yn.xato ? { i: yn.i, matn: yn.xato } : null;
+        yol.yangila();
+        if (yn.xato) xatolik = true;
+      }
       if (xatolik) {
         var birinchi = forma.querySelector('.xatoli, .xato-matn:not(:empty)');
         if (birinchi) birinchi.scrollIntoView({ block: 'center' });
@@ -777,14 +987,15 @@
       if (tahrir.qarz_bog_id) yozuv.qarz_bog_id = tahrir.qarz_bog_id;   // xuddi shunday qarz komissiyasi (qarzi topilmagan)
       saqla.disabled = true;
       // Hisobda pul yetmasa (TZ 50): eski versiya ta'siri olib tashlanib tekshiriladi; bloklansa hech narsa yozilmaydi, forma ochiq qoladi
-      manfiyTekshiruvi({ tur: yozuv.tur, hisob_id: yozuv.hisob_id, qabul_hisob_id: yozuv.qabul_hisob_id, summa: yozuv.summa, komissiya: komBor && !kt.yoq ? kt.summa : 0 },
-        { yozuv: tahrir }).then(function (q) {
+      var amal = { tur: yozuv.tur, hisob_id: yozuv.hisob_id, qabul_hisob_id: yozuv.qabul_hisob_id, summa: yozuv.summa, komissiya: komBor && !kt.yoq ? kt.summa : 0 };
+      manfiyTekshiruvi(amal, { yozuv: tahrir }, yn.otkazmalar).then(function (q) {
         if (q !== 'saqla') { saqla.disabled = false; if (q === 'hisob') hisob.focus(); return; }
         // O'tkazma (yoki o'tkazma bo'lgan yozuv) komissiyasi bilan BITTA tranzaksiyada saqlanadi: summa, hisob, sana o'zgarsa komissiya yangilanadi,
         // "Yo'q" tanlansa yoki tur o'zgarsa komissiya mantiqiy o'chadi
         var saqlash = otkazma || komBor || tahrir.tur === 'otkazma' || tahrir.tur === 'xarajat'
-          ? Data.otkazmaniSaqlash(yozuv, kt.yoq ? null : { summa: kt.summa, izoh: kt.izoh }).then(function (n) {
+          ? Data.otkazmaniSaqlash(yozuv, kt.yoq ? null : { summa: kt.summa, izoh: kt.izoh }, null, yn.otkazmalar).then(function (n) {
             otkazmaNatijasi(n);
+            if (yn.otkazmalar.length) yolEslash(yolHolat, yozuv.hisob_id, yn.otkazmalar[0].summa);
             if (komBor) { var e = Calc.komissiyaEslabQolish(kt, komHolat); if (e !== null) komEslabYoz(yozuv.hisob_id, e, holat.tur); }
           })
           : Data.saqlash('yozuvlar', yozuv).then(function () {
@@ -1238,6 +1449,14 @@
     var bolBlok = null;
     if (wiz.tur === 'xarajat') bolBlok = bolishQismi(function () { return wiz.komissiya && wiz.komissiya.tur === 'xarajat' ? Calc.komissiyaTekshir(wiz.komissiya, Calc.summaTekshir(wiz.summa).summa || 0, 'xarajat') : null; });
 
+    // Xarajat: "Pul boshqa kartadan keldi" (69-band) xulosa ostida, komissiyadan oldin
+    var yolBlok = null;
+    if (wiz.tur === 'xarajat') {
+      if (!wiz.yol) wiz.yol = yolYangi();
+      yolTozala(wiz.yol, wiz.hisob);
+      yolBlok = yolQismi(wiz.yol, function () { return { hisob: wiz.hisob, sana: v.sana, vaqt: v.vaqt, summa: Calc.summaTekshir(wiz.summa).summa || 0 }; });
+    }
+
     var forma = document.createElement('form');
     forma.noValidate = true;
     var maydon = el('div', undefined, 'maydon');
@@ -1249,6 +1468,7 @@
     forma.appendChild(maydon);
     forma.addEventListener('submit', function (e) { e.preventDefault(); wizardSaqlash(); });   // izohda Enter yangi qator ochadi (TZ 48), shuning uchun saqlash faqat tugma bilan
     var chiq = [k];
+    if (yolBlok) chiq.push(yolBlok.quti);
     if (komBlok) chiq.push(komBlok.quti);
     if (bolBlok) chiq.push(bolBlok.quti);
     chiq.push(forma, qadamXatosi('izoh'));
@@ -1258,11 +1478,12 @@
   // Tekshirilgan yozuvni (Calc.yozuvniTayyorlash natijasi) bazaga yozadi va xotiraga qo'shadi. Yozuv qo'shish shakli ham, "Gap bilan qo'shish" ham shuni ishlatadi.
   // kom (ixtiyoriy, faqat o'tkazma): { summa, izoh } — komissiya yozuvi o'tkazma bilan BITTA tranzaksiyada saqlanadi (40-band)
   // qarzlar (ixtiyoriy, 54-band "Bo'lib to'lash"): xarajat bilan BITTA tranzaksiyada yoziladigan yangi qarzlar
-  function yozuvniSaqlash(tayyor, kom, qarzlar) {
+  // yol (ixtiyoriy, 69-band): Calc.yolTekshir otkazmalari, xuddi shu tranzaksiyada
+  function yozuvniSaqlash(tayyor, kom, qarzlar, yol) {
     if (!yozishMumkin()) return Promise.reject(new Error(VM_YOZISH_XABARI));
     var yozuv = Object.assign({ id: Data.yangiId(), yaratilgan: new Date().toISOString() }, tayyor);
-    if (qarzlar && qarzlar.length) {
-      return Data.otkazmaniSaqlash(yozuv, kom || null, qarzlar).then(function (n) {
+    if ((qarzlar && qarzlar.length) || (yol && yol.length)) {
+      return Data.otkazmaniSaqlash(yozuv, kom || null, qarzlar, yol).then(function (n) {
         otkazmaNatijasi(n);
         malumot.qarzlar = malumot.qarzlar.concat(n.qarzlar.map(Calc.jonliQarz));
         return n.otkazma;
@@ -1321,16 +1542,21 @@
       }
       if (bx) { wiz.bolish.xato = bx; wizardChiz(); return; }
     }
+    // Pul yo'li (69-band): o'tkazma summasi — to'lov hisobidan chiqadigan to'liq summa (bo'lib to'lashda ulushlar bilan)
+    var yolB = tayyor.tur === 'xarajat' ? wiz.yol : null, yn = yolNatija(yolB, { hisob: tayyor.hisob_id, sana: tayyor.sana, vaqt: tayyor.vaqt, summa: jamiTolangan });
+    if (yolB) yolB.xato = yn.xato ? { i: yn.i, matn: yn.xato } : null;
+    if (yn.xato) { wiz.qadam = Calc.qadamlar(wiz.tur).indexOf('izoh'); wizardChiz(); return; }
     wiz.saqlanmoqda = true;
     // Hisobda pul yetmasa (TZ 50): saqlashdan oldin; bloklansa hech narsa yozilmaydi, forma (wiz) saqlanib qoladi
     // §50: hisobdan JAMI chiqadigan summa (xarajat ulushi + qarzlar + komissiya) bo'yicha, bitta tekshiruv
-    manfiyTekshiruvi({ tur: tayyor.tur, hisob_id: tayyor.hisob_id, qabul_hisob_id: tayyor.qabul_hisob_id, summa: jamiTolangan, komissiya: kt.yoq ? 0 : kt.summa }).then(function (q) {
+    manfiyTekshiruvi({ tur: tayyor.tur, hisob_id: tayyor.hisob_id, qabul_hisob_id: tayyor.qabul_hisob_id, summa: jamiTolangan, komissiya: kt.yoq ? 0 : kt.summa }, null, yn.otkazmalar).then(function (q) {
       if (q !== 'saqla') {
         wiz.saqlanmoqda = false;
         if (q === 'hisob') { wiz.qadam = Calc.qadamlar(wiz.tur).indexOf(wiz.tur === 'otkazma' ? 'qayerdan' : 'hisob'); wizardChiz(); }   // hisob qadamiga qaytadi
         return;
       }
-      return yozuvniSaqlash(tayyor, kt.yoq ? null : { summa: kt.summa, izoh: kt.izoh }, qarzlar).then(function (yozuv) {
+      return yozuvniSaqlash(tayyor, kt.yoq ? null : { summa: kt.summa, izoh: kt.izoh }, qarzlar, yn.otkazmalar).then(function (yozuv) {
+        if (yn.otkazmalar.length) yolEslash(yolB, yozuv.hisob_id, jamiTolangan);
         if (eslash !== null) komEslabYoz(yozuv.hisob_id, eslash, yozuv.tur);
         if (tushdiEslash) bolishTushdiEslabYoz(tushdiEslash);
         wiz = null;            // saqlangach shakl tozalanadi
@@ -1338,8 +1564,9 @@
         tarixOy = yozuv.sana.slice(0, 7);   // Tarixda yangi yozuvning oyi ochiladi
         tarixFiltr = bosFiltr();            // eski qidiruv yoki filtr yangi yozuvni yashirib qo'ymasin
         korsat('tarix');       // forma yopiladi, Tarixga o'tiladi (TZ-sinxronlash.md 20.5)
-        if (qarzlar) qisqaXabar(Calc.bolishXabari(qarzlar.length, qarzlar.filter(Calc.qarzYopilganmi).length) + (kt.yoq ? '' : ' (komissiya ' + raqam(kt.summa) + ')'));
-        else qisqaXabar('Saqlandi: ' + (yozuv.tur === 'daromad' ? '+' : yozuv.tur === 'xarajat' ? '−' : '') + Calc.sumFormat(yozuv.summa) + (kt.yoq ? '' : ' (komissiya ' + raqam(kt.summa) + ')'));
+        var yx = yn.otkazmalar.length ? ' va ' + yn.otkazmalar.length + ' ta o\'tkazma' : '';
+        if (qarzlar) qisqaXabar(Calc.bolishXabari(qarzlar.length, qarzlar.filter(Calc.qarzYopilganmi).length) + (kt.yoq ? '' : ' (komissiya ' + raqam(kt.summa) + ')') + yx);
+        else qisqaXabar('Saqlandi: ' + (yozuv.tur === 'daromad' ? '+' : yozuv.tur === 'xarajat' ? '−' : '') + Calc.sumFormat(yozuv.summa) + (kt.yoq ? '' : ' (komissiya ' + raqam(kt.summa) + ')') + yx);
       });
     }).catch(function (xato) {
       wiz.saqlanmoqda = false;

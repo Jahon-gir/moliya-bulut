@@ -2019,3 +2019,26 @@ button.yozuv.vm-kirish { justify-content: flex-start; }
 .hisob-qatori.vm-yonish-chiqim { animation: vm-yonish-chiqim 1.6s ease-out; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { .hisob-qatori.vm-yonish-kirim, .hisob-qatori.vm-yonish-chiqim { animation-duration: .01s; } }
 .vm-xulosa-bolak { white-space: nowrap; }
+
+/* ===== 0.72.0: pul yo'li, "Pul boshqa kartadan keldi" (TZ-sinxronlash.md 69-band) ===== */
+.yol-karta { margin-top: 10px; background: var(--karta); border: 1px solid var(--chiziq); border-radius: 14px; overflow: hidden; }
+.yol-qator, .yol-qosh { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--chiziq); cursor: pointer; }
+.yol-karta > :last-child { border-bottom: 0; }
+.yol-qator.xatoli { box-shadow: inset 0 0 0 2px var(--xarajat); }
+.yol-qator:focus-visible, .yol-qosh:focus-visible, .yol-tarix-satr:focus-visible { outline: 3px solid var(--asosiy); outline-offset: -3px; }
+.yol-chap, .yol-ong { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.yol-chap { flex: 1; overflow-wrap: anywhere; }
+.yol-ong { flex: none; text-align: right; }
+.yol-ong strong { color: var(--asosiy); }
+.yol-chap .xira, .yol-ong .xira { font-size: 13px; }
+.yol-qosh { min-height: 48px; color: var(--asosiy); font-weight: 700; }
+.yol-oynasi .hisob-qator .yozuv-chap { flex: 1; }
+.yol-tarix-bosh { font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.yol-tarix-nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.yol-tarix-bosh > svg { flex: none; transition: transform .15s; }
+.yol-tarix-bosh[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.yol-tarix-ich { margin-left: 28px; }
+.yol-tarix-satr { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 0; font: inherit; font-size: 14px; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.yol-tarix-vaqt { flex: none; min-width: 42px; font-size: 13px; }
+.yol-tarix-matn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.yol-tarix-summa { flex: none; white-space: nowrap; }
